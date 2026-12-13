@@ -133,11 +133,25 @@ export function fishScreenX() {
   const f = G.fight; if (!f) return G.bobber.x;
   return 330 + Math.min(1, f.dist / 46) * 600;
 }
+export const FISH_WATER_Y = 512;   // the fight's waterline, splash/wake anchor
 export function fishScreenY() {
   const f = G.fight;
-  const base = 512 + Math.sin(G.t * 2.1) * 7;
-  if (f && f.jumpT > 0) return base - Math.sin((0.85 - f.jumpT) / 0.85 * Math.PI) * 168;
+  const base = FISH_WATER_Y + Math.sin(G.t * 2.1) * 7;
+  // a heavy fish porpoises just clear of the surface — it never hovers
+  if (f && f.jumpT > 0) return base - Math.sin((0.85 - f.jumpT) / 0.85 * Math.PI) * 94;
   return base;
+}
+// Leap pose: progress along the arc, body tilt (head up rising, head down
+// falling, facing the angler) and spine arch, strongest mid-leap.
+export function fishPose() {
+  const f = G.fight;
+  if (!f || f.jumpT <= 0) return { jumping: false, k: 0, rot: 0, bend: 0 };
+  const k = Math.min(1, Math.max(0, (0.85 - f.jumpT) / 0.85));
+  return {
+    jumping: true, k,
+    rot: Math.cos(k * Math.PI) * 0.46,              // + head-up, - head-down
+    bend: Math.sin(k * Math.PI) * 17,
+  };
 }
 
 function snapLine() {

@@ -5,7 +5,7 @@
 import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, RARITY, RARITY_COLOR, WEATHERS } from './data.js';
 import { G, tide, clockLabel, phaseLabel, activity, creelTotals, lineBreakN, rodStats, baitStats } from './state.js';
 import { panel, txt, bar, chip, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
-import { fishScreenX, fishScreenY, moodAdvice } from './fight.js';
+import { fishScreenX, fishScreenY, fishPose, moodAdvice, FISH_WATER_Y } from './fight.js';
 
 export const buttons = [];   // {x,y,w,h,id} rebuilt every frame for mouse hit-testing
 export function addButton(x, y, w, h, id) { buttons.push({ x, y, w, h, id }); }
@@ -74,16 +74,16 @@ export function drawRightRail(c) {
   const ct = CONTRACTS[G.contract];
   panel(c, x, 452, width, 86, 'rgba(44,26,12,0.85)', 'rgba(255,200,87,0.55)');
   txt(c, 'CONTRACT ' + (G.contract + 1) + '/14', x + 12, 468, 11, '#ffc857', 'left', 900);
-  txt(c, ct.name, x + 12, 488, 17, PAPER, 'left', 900);
-  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 510, 12.5, '#f2d8a8', 'left', 700);
+  txt(c, ct.name, x + 12, 489, 20, PAPER, 'left', 900);
+  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 511, 13.5, '#f2d8a8', 'left', 700);
   const prog = ct.kind === 'species' ? (G.contractsDone[G.contract] ? 1 : 0)
     : Math.min(1, G.contractProgress[G.contract] / ct.need);
   bar(c, x + 12, 522, width - 24, 9, prog, '#ffc857');
   // Day ledger summary
   panel(c, x, 550, width, 104);
   txt(c, "TODAY'S LEDGER", x + 12, 566, 11, '#9fd8cc', 'left', 900);
-  txt(c, tot.count + ' fish in creel', x + 12, 590, 16, PAPER, 'left', 900);
-  txt(c, tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins', x + 12, 612, 14, '#cfe8dd', 'left', 700);
+  txt(c, tot.count + ' fish in creel', x + 12, 592, 20, PAPER, 'left', 900);
+  txt(c, tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins', x + 12, 616, 16.5, '#ffc857', 'left', 900);
   txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name + ' ' + tot.best.kg.toFixed(2) + ' kg' : 'best: —',
     x + 12, 634, 12.5, '#9fd8cc', 'left', 700);
   txt(c, rodStats().name + ' · ' + baitStats().name, x, 678, 12.5, COPPER, 'left', 800);
@@ -194,28 +194,109 @@ function drawAim(c) {
 
 function drawFight(c, tip) {
   const f = G.fight, sp = SPECIES[f.sp];
-  const fx = fishScreenX(), fy = fishScreenY();
-  const jumping = f.jumpT > 0;
-  const wag = Math.sin(G.t * (jumping ? 16 : 7)) * 0.5;
-  // taut line, sagging less as tension climbs, colour warns near the break
-  const sag = Math.max(2, 66 - f.tension * 0.62);
-  c.strokeStyle = f.tension > 88 ? '#ff6a4c' : f.tension > 66 ? '#ffc857' : 'rgba(253,246,227,0.95)';
-  c.lineWidth = f.tension > 80 ? 3 : 2.2;
-  c.beginPath(); c.moveTo(tip.x, tip.y);
-  c.quadraticCurveTo((tip.x + fx) / 2, Math.max(tip.y, fy) + sag, fx - 40, fy - 6); c.stroke();
-  // spray at the fish + its shadow/reflection
-  c.fillStyle = 'rgba(6,40,46,0.4)';
-  c.beginPath(); c.ellipse(fx, 528, 86, 13, 0, 0, 6.29); c.fill();
-  drawFish(c, sp, fx, fy, 150 + f.kg * 7, -1, wag);
-  if (!jumping) { // half-submerged: waterline over the belly
-    c.fillStyle = 'rgba(18,84,92,0.42)'; c.fillRect(fx - 130, fy + 12, 260, 46);
+  const fx = fishScreenX(), fy = fishScreenY(), pose = fishPose();
+  const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * 0.5;
+  // hero fish, but proportional: ~155 px for a 139 cm pike beside a 150 px angler
+  const L0 = 100 + f.kg * 4.4, L = L0 * (0.7 + sp.len * 0.27), hgt = L * sp.deep;
+  const waterY = FISH_WATER_Y + 10;
+  const rot = pose.jumping ? pose.rot : Math.sin(G.t * 3.1) * 0.05;
+  // mouth + tail in screen space, through the same rotation the body gets,
+  // so the line, spoon and splash all attach to the fish that is drawn
+  const place = (lx, ly) => ({
+    x: fx + lx * Math.cos(rot) - ly * Math.sin(rot),
+    y: fy + lx * Math.sin(rot) + ly * Math.cos(rot),
+  });
+  const mouth = place(-L * 0.5, hgt * 0.05);
+  const tail = place(L * 0.6, wag * 12);
+  // shadow on the water under the fish, softer/smaller the higher it leaps,
+  // plus broken reflection streaks in the fish's own colours
+  const lift = Math.max(0, waterY - fy);
+  c.fillStyle = 'rgba(6,40,46,' + Math.max(0.16, 0.42 - lift * 0.0022) + ')';
+  c.beginPath(); c.ellipse(fx + 16, waterY + 8, L * (0.52 - lift * 0.0009), 11, 0, 0, 6.29); c.fill();
+  c.globalAlpha = 0.35; c.fillStyle = sp.body;
+  for (let i = 0; i < 7; i++) {
+    const wdt = L * (0.44 - i * 0.045);
+    c.fillRect(fx + 14 - wdt / 2 + Math.sin(G.t * 3 + i * 1.9) * 9, waterY + 16 + i * 9, wdt, 3);
   }
-  // ON THE LINE card
-  panel(c, fx - 128, fy - 168, 256, 74, 'rgba(44,26,12,0.92)', RARITY_COLOR[sp.rarity]);
-  txt(c, 'ON THE LINE', fx, fy - 150, 11.5, '#ffc857', 'center', 900);
-  txt(c, sp.name, fx, fy - 128, 20, PAPER, 'center', 900);
-  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, fy - 106, 13.5,
+  c.globalAlpha = 1;
+  drawWake(c, fx, tail, waterY, pose, L);
+  // taut line rod-tip -> mouth: near-straight under load, colour warns
+  const sag = Math.max(1.5, 40 - f.tension * 0.42);
+  c.strokeStyle = f.tension > 88 ? '#ff6a4c' : f.tension > 66 ? '#ffc857' : 'rgba(253,246,227,0.95)';
+  c.lineWidth = f.tension > 80 ? 3 : 2.2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(tip.x, tip.y);
+  c.quadraticCurveTo((tip.x + mouth.x) / 2, (tip.y + mouth.y) / 2 + sag, mouth.x, mouth.y); c.stroke();
+  // the copper spoon it took, glinting at the jaw
+  c.save(); c.translate(mouth.x - 3, mouth.y + 5); c.rotate(0.7 + Math.sin(G.t * 9) * 0.25);
+  const spoon = c.createLinearGradient(-9, 0, 9, 0);
+  spoon.addColorStop(0, '#f0b070'); spoon.addColorStop(1, '#a85a28');
+  c.fillStyle = spoon; c.beginPath(); c.ellipse(0, 0, 10, 4.6, 0, 0, 6.29); c.fill();
+  c.strokeStyle = '#e8d8b0'; c.lineWidth = 1.8;
+  c.beginPath(); c.arc(11, 3, 4.4, 0.4, 4.6); c.stroke(); c.restore();
+  drawFish(c, sp, fx, fy, L0, -1, wag, 1, rot, pose.bend);
+  if (!pose.jumping) { // half-submerged: waterline over the belly, bow foam at the head
+    c.fillStyle = 'rgba(18,84,92,0.42)'; c.fillRect(fx - L * 0.72, fy + hgt * 0.24, L * 1.44, 42);
+    c.strokeStyle = 'rgba(235,250,245,0.8)'; c.lineWidth = 2.6;
+    c.beginPath(); c.ellipse(mouth.x + 8, waterY, 30, 6.5, 0, 3.3, 6.1); c.stroke();
+  }
+  // ON THE LINE card, clear of the leap
+  const cardY = Math.min(fy, waterY) - 158;
+  panel(c, fx - 128, cardY, 256, 74, 'rgba(44,26,12,0.92)', RARITY_COLOR[sp.rarity]);
+  txt(c, 'ON THE LINE', fx, cardY + 18, 11.5, '#ffc857', 'center', 900);
+  txt(c, sp.name, fx, cardY + 41, 21, PAPER, 'center', 900);
+  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, cardY + 62, 13.5,
     RARITY_COLOR[sp.rarity], 'center', 800);
+}
+
+// Splash crown, foam rings, V-wake and droplet trail, all anchored where the
+// tail left the water — the disturbance belongs to this fish, at this spot.
+function drawWake(c, fx, tail, waterY, pose, L) {
+  const ox = pose.jumping ? tail.x - L * 0.16 : fx + L * 0.34;   // splash origin
+  // V-wake trailing behind (the fish runs toward the angler, left)
+  c.strokeStyle = 'rgba(230,248,240,0.5)'; c.lineWidth = 2.6; c.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    c.beginPath(); c.moveTo(ox - 8, waterY + 2);
+    c.quadraticCurveTo(ox + L * 0.55, waterY + s * 15, ox + L * 1.05, waterY + s * 30); c.stroke();
+    c.globalAlpha = 0.55;
+    c.beginPath(); c.moveTo(ox + 16, waterY + s * 5);
+    c.quadraticCurveTo(ox + L * 0.6, waterY + s * 22, ox + L * 0.95, waterY + s * 40); c.stroke();
+    c.globalAlpha = 1;
+  }
+  // expanding foam rings at the origin
+  for (const [rx, a] of [[L * 0.62, 0.34], [L * 0.44, 0.55], [L * 0.27, 0.8]]) {
+    c.strokeStyle = 'rgba(235,250,245,' + a + ')'; c.lineWidth = 3;
+    c.beginPath(); c.ellipse(ox, waterY + 3, rx, rx * 0.21, 0, 0, 6.29); c.stroke();
+  }
+  // foam patch + crown spikes where the body burst through
+  c.fillStyle = 'rgba(240,252,248,0.85)';
+  c.beginPath(); c.ellipse(ox, waterY + 2, L * 0.3, 7.5, 0, 0, 6.29); c.fill();
+  c.strokeStyle = 'rgba(240,252,248,0.72)'; c.lineWidth = 2.7;
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i / 8 - 0.5) * 1.9 + Math.sin(i * 5.3) * 0.09;
+    const len = 13 + Math.abs(Math.sin(i * 2.7)) * 21;
+    c.beginPath(); c.moveTo(ox + Math.cos(a) * L * 0.14, waterY);
+    c.lineTo(ox + Math.cos(a) * (L * 0.14 + len * 0.72), waterY + Math.sin(a) * len); c.stroke();
+  }
+  // droplets: a fan off the crown plus a trail arcing from origin to tail,
+  // so eye travels water -> spray -> fish in one connected gesture
+  c.fillStyle = 'rgba(235,250,245,0.95)';
+  for (let i = 0; i < 34; i++) {
+    const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 0.95;
+    const reach = 26 + Math.abs(Math.sin(i * 78.233)) * 66;
+    c.beginPath();
+    c.arc(ox + Math.cos(a) * reach * 1.15, waterY + Math.sin(a) * reach,
+      1.7 + Math.abs(Math.sin(i * 3.7)) * 2.6, 0, 6.29); c.fill();
+  }
+  if (pose.jumping) {
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21;
+      const x = ox + (tail.x - ox) * t + Math.sin(i * 9.3) * 9;
+      const y = waterY + (tail.y - waterY) * t - Math.sin(t * Math.PI) * 16 + Math.cos(i * 7.1) * 7;
+      c.globalAlpha = 0.45 + t * 0.55;
+      c.beginPath(); c.arc(x, y, 1.6 + Math.abs(Math.sin(i * 4.3)) * 2.4, 0, 6.29); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
 }
 
 export function drawBottomHud(c) {

@@ -16,8 +16,8 @@ function screenBase(c, title, sub) {
   for (let i = 0; i < 7; i++) {
     c.beginPath(); c.ellipse(640, 400, 140 + i * 105, 70 + i * 52, 0, 0, 6.29); c.stroke();
   }
-  txt(c, title, 36, 92, 32, PAPER, 'left', 900);
-  txt(c, sub, 36, 120, 15, '#9fd8cc', 'left', 600);
+  txt(c, title, 36, 92, 37, PAPER, 'left', 900);
+  txt(c, sub, 36, 122, 15.5, '#9fd8cc', 'left', 600);
 }
 
 export function drawMap(c) {
@@ -56,11 +56,11 @@ export function drawMap(c) {
       txt(c, '🔒', x, y - 8, 34, PAPER, 'center', 900);
       txt(c, w.unlock + ' contracts', x, y + 30, 13, '#cfe8dd', 'center', 800);
     }
-    txt(c, w.name, x, y + 96, 17.5, open ? PAPER : '#8aa8a2', 'center', 900);
+    txt(c, w.name, x, y + 97, 19.5, open ? PAPER : '#8aa8a2', 'center', 900);
     txt(c, '★'.repeat(G.stars[i]) + '☆'.repeat(3 - G.stars[i]), x, y + 118, 16, '#ffc857', 'center', 900);
     txt(c, w.depth[0].toFixed(1) + '–' + w.depth[1].toFixed(1) + ' m · ' + w.temp.toFixed(1) + '°C · ' + w.current.toFixed(1) + ' kn',
       x, y + 140, 12, '#9fd8cc', 'center', 700);
-    if (here) txt(c, '▼ YOU FISH HERE', x, y - 94, 13, '#ffc857', 'center', 900);
+    if (here) txt(c, '▼ YOU FISH HERE', x, y - 95, 15.5, '#ffc857', 'center', 900);
     addButton(x - 80, y - 84, 160, 190, 'water:' + i);
   });
   // contract ledger strip: all 14, done ticked, current highlighted
@@ -82,7 +82,7 @@ export function drawJournal(c) {
   screenBase(c, 'SPECIES JOURNAL & DAY LEDGER',
     'Every fish you land is written here. Silhouettes are still out there, waiting for the right tide.');
   const found = Object.keys(G.journal).length;
-  txt(c, found + ' / 24 species recorded', 1244, 92, 19, '#ffc857', 'right', 900);
+  txt(c, found + ' / 24 species recorded', 1244, 92, 23, '#ffc857', 'right', 900);
   // 24 species grid, 6 x 4
   SPECIES.forEach((sp, i) => {
     const col = i % 6, row = Math.floor(i / 6);
@@ -105,16 +105,17 @@ export function drawJournal(c) {
   const tot = creelTotals();
   const lx = 964;
   panel(c, lx, 140, 280, 404, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.55)');
-  txt(c, "TODAY'S LEDGER", lx + 18, 166, 14, '#ffc857', 'left', 900);
-  txt(c, tot.count + ' fish landed', lx + 18, 196, 21, PAPER, 'left', 900);
-  txt(c, tot.kg.toFixed(2) + ' kg total weight', lx + 18, 224, 16, '#f2d8a8', 'left', 800);
-  txt(c, tot.coins + ' coins earned', lx + 18, 250, 16, '#f2d8a8', 'left', 800);
-  txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name : 'best: —', lx + 18, 276, 14, PAPER, 'left', 800);
-  if (tot.best) txt(c, tot.best.kg.toFixed(2) + ' kg · ' + tot.best.cm + ' cm at ' + tot.best.when, lx + 18, 298, 12.5, '#9fd8cc', 'left', 700);
-  c.fillStyle = 'rgba(255,200,87,0.4)'; c.fillRect(lx + 18, 318, 244, 2);
-  txt(c, 'IN THE CREEL', lx + 18, 338, 12, '#9fd8cc', 'left', 900);
+  txt(c, "TODAY'S LEDGER", lx + 18, 164, 14, '#ffc857', 'left', 900);
+  // headline numbers sized to survive a contact-sheet thumbnail
+  txt(c, tot.count + ' fish landed', lx + 18, 196, 31, PAPER, 'left', 900);
+  txt(c, tot.kg.toFixed(2) + ' kg total weight', lx + 18, 230, 22, '#f2d8a8', 'left', 900);
+  txt(c, tot.coins + ' coins earned', lx + 18, 260, 22, '#ffc857', 'left', 900);
+  txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name : 'best: —', lx + 18, 288, 15, PAPER, 'left', 800);
+  if (tot.best) txt(c, tot.best.kg.toFixed(2) + ' kg · ' + tot.best.cm + ' cm at ' + tot.best.when, lx + 18, 310, 13, '#9fd8cc', 'left', 700);
+  c.fillStyle = 'rgba(255,200,87,0.4)'; c.fillRect(lx + 18, 328, 244, 2);
+  txt(c, 'IN THE CREEL', lx + 18, 346, 12, '#9fd8cc', 'left', 900);
   G.creel.slice(0, 7).forEach((e, i) => {
-    const y = 364 + i * 25;
+    const y = 370 + i * 24;
     drawFish(c, SPECIES[e.sp], lx + 40, y, 52, 1, 0);
     txt(c, SPECIES[e.sp].name, lx + 76, y, 12.5, PAPER, 'left', 800);
     txt(c, e.kg.toFixed(2) + ' kg · ' + e.coins + 'c', lx + 262, y, 12, '#ffc857', 'right', 800);
@@ -132,8 +133,8 @@ export function drawJournal(c) {
 
 export function drawShop(c) {
   screenBase(c, 'TACKLE SHOP', 'Gear changes the cast, the fight and what you can see. Coins come from the creel and contracts.');
-  txt(c, '◉ ' + G.coins.toLocaleString() + ' coins', 1244, 92, 20, '#ffc857', 'right', 900);
-  txt(c, 'RODS — range & power', 36, 146, 14, '#9fd8cc', 'left', 900);
+  txt(c, '◉ ' + G.coins.toLocaleString() + ' coins', 1244, 92, 27, '#ffc857', 'right', 900);
+  txt(c, 'RODS — range & power', 36, 146, 16.5, '#9fd8cc', 'left', 900);
   RODS.forEach((rod, i) => {
     const x = 36 + i * 178, y = 160, w = 168, h = 150;
     const owned = G.ownedRods[i], equipped = G.rod === i;
@@ -144,38 +145,38 @@ export function drawShop(c) {
     c.beginPath(); c.moveTo(x + 22, y + 66);
     c.quadraticCurveTo(x + 84, y + 30 - rod.flex * 8, x + 146, y + 44); c.stroke();
     c.fillStyle = '#b87333'; c.beginPath(); c.arc(x + 34, y + 62, 9, 0, 6.29); c.fill();
-    txt(c, rod.name, x + 12, y + 88, 14.5, PAPER, 'left', 900);
-    txt(c, 'cast ' + rod.cast + ' m · power ' + rod.power.toFixed(2) + '×', x + 12, y + 108, 12, '#9fd8cc', 'left', 700);
+    txt(c, rod.name, x + 12, y + 88, rod.name.length > 16 ? 14.5 : 16, PAPER, 'left', 900);
+    txt(c, 'cast ' + rod.cast + ' m · power ' + rod.power.toFixed(2) + '×', x + 12, y + 108, 12.5, '#9fd8cc', 'left', 700);
     txt(c, equipped ? 'EQUIPPED' : owned ? 'click to equip' : rod.price + ' coins',
-      x + 12, y + 132, 13.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
+      x + 12, y + 132, 16.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
     addButton(x, y, w, h, 'rod:' + i);
   });
-  txt(c, 'BAITS & LURES — depth & attraction', 36, 338, 14, '#9fd8cc', 'left', 900);
+  txt(c, 'BAITS & LURES — depth & attraction', 36, 338, 16.5, '#9fd8cc', 'left', 900);
   BAITS.forEach((bait, i) => {
     const x = 36 + i * 178, y = 352, w = 168, h = 132;
     const owned = G.ownedBaits[i], equipped = G.bait === i;
     panel(c, x, y, w, h, equipped ? 'rgba(44,26,12,0.95)' : 'rgba(10,49,56,0.94)',
       equipped ? '#ffc857' : 'rgba(253,246,227,0.25)');
     drawBaitIcon(c, i, x + 42, y + 38);
-    txt(c, bait.name, x + 12, y + 76, 14.5, PAPER, 'left', 900);
+    txt(c, bait.name, x + 12, y + 76, 16, PAPER, 'left', 900);
     txt(c, 'depth ' + bait.depth.toFixed(1) + ' m · attract ' + bait.attract.toFixed(2) + '×', x + 12, y + 95, 11.5, '#9fd8cc', 'left', 700);
     txt(c, equipped ? 'EQUIPPED' : owned ? 'click to equip' : bait.price + ' coins',
-      x + 12, y + 116, 13.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
+      x + 12, y + 116, 16.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
     addButton(x, y, w, h, 'bait:' + i);
   });
   // upgrades column
   const ux = 936;
-  txt(c, 'UPGRADES', ux, 146, 14, '#9fd8cc', 'left', 900);
+  txt(c, 'UPGRADES', ux, 146, 16.5, '#9fd8cc', 'left', 900);
   UPGRADES.forEach((up, i) => {
     const y = 160 + i * 84, lvl = G.upgrades[up.key];
     panel(c, ux, y, 308, 74);
-    txt(c, up.name + ' — ' + up.levels[lvl], ux + 14, y + 20, 14.5, PAPER, 'left', 900);
+    txt(c, up.name + ' — ' + up.levels[lvl], ux + 14, y + 20, 16, PAPER, 'left', 900);
     txt(c, up.effect[lvl], ux + 14, y + 42, 12.5, '#7fd4a8', 'left', 800);
     for (let p = 0; p < 4; p++) {
       c.fillStyle = p <= lvl ? '#ffc857' : 'rgba(253,246,227,0.2)';
       c.beginPath(); c.arc(ux + 20 + p * 20, y + 60, 6, 0, 6.29); c.fill();
     }
-    txt(c, lvl >= 3 ? 'MAX' : '▲ ' + up.prices[lvl + 1] + 'c', ux + 294, y + 38, 15,
+    txt(c, lvl >= 3 ? 'MAX' : '▲ ' + up.prices[lvl + 1] + 'c', ux + 294, y + 38, 19,
       lvl >= 3 ? '#7fd4a8' : '#ffc857', 'right', 900);
     addButton(ux, y, 308, 74, 'upgrade:' + up.key);
   });
@@ -187,8 +188,8 @@ export function drawShop(c) {
     const active = G.rod === lo.rod && G.bait === lo.bait;
     panel(c, x, y, 378, 112, active ? 'rgba(44,26,12,0.95)' : 'rgba(7,39,43,0.9)',
       active ? '#ffc857' : 'rgba(253,246,227,0.3)');
-    txt(c, (i + 1) + ' · ' + name, x + 18, y + 28, 19, PAPER, 'left', 900);
-    txt(c, RODS[lo.rod].name + '  +  ' + BAITS[lo.bait].name, x + 18, y + 58, 15, '#f2d8a8', 'left', 800);
+    txt(c, (i + 1) + ' · ' + name, x + 18, y + 28, 22, PAPER, 'left', 900);
+    txt(c, RODS[lo.rod].name + '  +  ' + BAITS[lo.bait].name, x + 18, y + 58, 16.5, '#f2d8a8', 'left', 800);
     txt(c, 'cast ' + RODS[lo.rod].cast + ' m · lure ' + BAITS[lo.bait].depth.toFixed(1) + ' m' +
       (active ? ' · ACTIVE' : ''), x + 18, y + 86, 13, active ? '#ffc857' : '#9fd8cc', 'left', 800);
     addButton(x, y, 378, 112, 'loadout:' + i);

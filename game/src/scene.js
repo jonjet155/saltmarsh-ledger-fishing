@@ -217,7 +217,8 @@ function drawDock(c, horizon) {
 
 function drawAngler(c) {
   const x = 196, y = DOCK_Y;                       // feet on the dock
-  const lean = G.phase === 'fight' ? -0.14 : G.phase === 'charging' ? 0.1 : Math.sin(G.t * 1.2) * 0.02;
+  const lean = G.phase === 'fight' && G.fight ? -0.1 - Math.min(1, G.fight.tension / 92) * 0.13
+    : G.phase === 'charging' ? 0.1 : Math.sin(G.t * 1.2) * 0.02;
   c.save(); c.translate(x, y); c.rotate(lean);
   // legs + boots
   c.strokeStyle = '#37474f'; c.lineWidth = 13; c.lineCap = 'round';
@@ -243,16 +244,34 @@ function drawAngler(c) {
 }
 
 function drawRod(c, ax, ay) {
-  const bend = G.phase === 'fight' && G.fight ? Math.min(1, G.fight.tension / 85) * 46
+  // Under load the tip is dragged down AND toward the fish while the blank
+  // keeps its arc — the deeper the curve, the harder the fish is pulling.
+  const load = G.phase === 'fight' && G.fight ? Math.min(1, G.fight.tension / 92) : 0;
+  const bend = load ? load * 62
     : G.phase === 'charging' ? -G.power * 26 : Math.sin(G.t * 1.4) * 3;
   const grip = { x: ax + 44, y: ay - 90 };
-  const tip = { x: ROD_TIP.x, y: ROD_TIP.y + bend };
+  const tip = { x: ROD_TIP.x + bend * 0.5, y: ROD_TIP.y + bend * 0.82 };
   G.rodTipNow = tip;
   c.strokeStyle = '#4a3220'; c.lineWidth = 6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(ax + 26, ay - 72); c.lineTo(grip.x, grip.y); c.stroke();
-  c.strokeStyle = '#9a6238'; c.lineWidth = 5.6;
-  c.beginPath(); c.moveTo(grip.x, grip.y);
-  c.quadraticCurveTo((grip.x + tip.x) / 2, (grip.y + tip.y) / 2 - 26 + bend * 0.4, tip.x, tip.y); c.stroke();
+  // tapered blank: three segments along the bend curve, thinning to the tip,
+  // with line guides riding the curve so the load reads at thumbnail size
+  const ctrl = { x: (grip.x + tip.x) / 2 - 6, y: (grip.y + tip.y) / 2 - 44 + bend * 0.32 };
+  const onCurve = (t) => ({
+    x: (1 - t) * (1 - t) * grip.x + 2 * (1 - t) * t * ctrl.x + t * t * tip.x,
+    y: (1 - t) * (1 - t) * grip.y + 2 * (1 - t) * t * ctrl.y + t * t * tip.y,
+  });
+  c.strokeStyle = '#9a6238';
+  for (const [t0, t1, wdt] of [[0, 0.42, 5.6], [0.42, 0.74, 4.2], [0.74, 1, 2.8]]) {
+    const a = onCurve(t0), b = onCurve(t1), m = onCurve((t0 + t1) / 2);
+    c.lineWidth = wdt; c.beginPath(); c.moveTo(a.x, a.y);
+    c.quadraticCurveTo(m.x, m.y, b.x, b.y); c.stroke();
+  }
+  c.strokeStyle = '#e8d8b0'; c.lineWidth = 1.6;
+  for (const t of [0.3, 0.55, 0.78, 0.95]) {
+    const p = onCurve(t);
+    c.beginPath(); c.arc(p.x, p.y + 4.5, 3.4 - t * 1.4, 0, 6.29); c.stroke();
+  }
   // reel
   c.fillStyle = '#b87333'; c.beginPath(); c.arc(grip.x - 4, grip.y + 13, 11, 0, 6.29); c.fill();
   c.fillStyle = '#7a4a28'; c.beginPath(); c.arc(grip.x - 4, grip.y + 13, 5, 0, 6.29); c.fill();
@@ -263,44 +282,53 @@ function drawRod(c, ax, ay) {
 }
 
 // One parametric fish silhouette path, centred at (x,y), length L, facing dir.
-export function fishPath(c, x, y, L, deep, dir = 1, wag = 0) {
+// bend arches the spine (mid-body lifted by bend px, head/tail drooping back
+// to the waterline) so a leaping fish reads as a curve, not a floating board.
+export function fishPath(c, x, y, L, deep, dir = 1, wag = 0, bend = 0) {
   const hgt = L * deep, tail = L * 0.24;
+  const arch = (u) => -bend * (1 - 4 * u * u);          // spine offset at u = x/L
   c.save(); c.translate(x, y); c.scale(dir, 1); c.rotate(wag * 0.25);
   c.beginPath();
-  c.moveTo(L * 0.5, 0);
-  c.quadraticCurveTo(L * 0.22, -hgt * 0.62, -L * 0.18, -hgt * 0.4);
-  c.quadraticCurveTo(-L * 0.34, -hgt * 0.22, -L * 0.38, 0);
-  c.quadraticCurveTo(-L * 0.34, hgt * 0.22, -L * 0.18, hgt * 0.4);
-  c.quadraticCurveTo(L * 0.22, hgt * 0.62, L * 0.5, 0);
-  c.moveTo(-L * 0.36, 0);
-  c.lineTo(-L * 0.36 - tail, -hgt * 0.52 + wag * 14);
-  c.quadraticCurveTo(-L * 0.36 - tail * 0.55, wag * 10, -L * 0.36 - tail, hgt * 0.52 + wag * 14);
+  c.moveTo(L * 0.5, arch(0.5));
+  c.quadraticCurveTo(L * 0.22, -hgt * 0.62 + arch(0.22), -L * 0.18, -hgt * 0.4 + arch(-0.18));
+  c.quadraticCurveTo(-L * 0.34, -hgt * 0.22 + arch(-0.34), -L * 0.38, arch(-0.38));
+  c.quadraticCurveTo(-L * 0.34, hgt * 0.22 + arch(-0.34), -L * 0.18, hgt * 0.4 + arch(-0.18));
+  c.quadraticCurveTo(L * 0.22, hgt * 0.62 + arch(0.22), L * 0.5, arch(0.5));
+  c.moveTo(-L * 0.36, arch(-0.36));
+  c.lineTo(-L * 0.36 - tail, -hgt * 0.52 + wag * 14 + bend * 0.22);
+  c.quadraticCurveTo(-L * 0.36 - tail * 0.55, wag * 10 + bend * 0.3,
+    -L * 0.36 - tail, hgt * 0.52 + wag * 14 + bend * 0.22);
   c.closePath(); c.restore();
 }
 
 // A fully painted species fish: body gradient, pattern, fins, eye, gill.
-export function drawFish(c, sp, x, y, L0, dir = 1, wag = 0, alpha = 1) {
+// rot tilts the whole fish along its leap arc; bend arches the spine.
+export function drawFish(c, sp, x, y, L0, dir = 1, wag = 0, alpha = 1, rot = 0, bend = 0) {
   c.save(); c.globalAlpha = alpha;
+  if (rot) { c.translate(x, y); c.rotate(rot); c.translate(-x, -y); }
   const L = L0 * (0.7 + sp.len * 0.27);          // pike and eels stretch, sprat stay stubby
   const hgt = L * sp.deep;
-  fishPath(c, x, y, L, sp.deep, dir, wag);
+  const arch = (u) => -bend * (1 - 4 * u * u);   // matches fishPath's spine
+  fishPath(c, x, y, L, sp.deep, dir, wag, bend);
   const grad = c.createLinearGradient(x, y - hgt / 2, x, y + hgt / 2);
   grad.addColorStop(0, sp.fin); grad.addColorStop(0.42, sp.body); grad.addColorStop(1, '#f4ecd8');
   c.fillStyle = grad; c.fill();
-  c.save(); fishPath(c, x, y, L, sp.deep, dir, wag); c.clip();
+  c.save(); fishPath(c, x, y, L, sp.deep, dir, wag, bend); c.clip();
   c.fillStyle = sp.stripe; c.strokeStyle = sp.stripe;
   if (sp.pattern === 'stripe') {
     c.globalAlpha = alpha * 0.85;
-    c.fillRect(x - L * 0.62, y - hgt * 0.1, L * 1.24, hgt * 0.2);
+    c.fillRect(x - L * 0.62, y - hgt * 0.1 - bend * 0.55, L * 1.24, hgt * 0.2);
   } else if (sp.pattern === 'band') {
     c.globalAlpha = alpha * 0.55;
     for (let i = 0; i < 5; i++) c.fillRect(x + dir * (L * 0.34 - i * L * 0.17) - L * 0.035, y - hgt / 2, L * 0.07, hgt);
   } else if (sp.pattern === 'spot') {
     c.globalAlpha = alpha * 0.7;
     const r = rng(sp.name.length * 977 + L | 0);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 30; i++) {
+      const u = r() * 0.8 - 0.38;
       c.beginPath();
-      c.arc(x + dir * (r() * 0.8 - 0.38) * L, y + (r() - 0.5) * hgt * 0.7, L * 0.028 + r() * L * 0.02, 0, 6.29);
+      c.arc(x + dir * u * L, y + arch(u) + (r() - 0.5) * hgt * 0.66,
+        L * 0.013 + r() * L * 0.015, 0, 6.29);
       c.fill();
     }
   } else { // scale arcs
@@ -315,21 +343,27 @@ export function drawFish(c, sp, x, y, L0, dir = 1, wag = 0, alpha = 1) {
   // dorsal + pectoral fins
   c.globalAlpha = alpha; c.fillStyle = sp.fin;
   c.beginPath();
-  c.moveTo(x + dir * L * 0.16, y - hgt * 0.42);
-  c.quadraticCurveTo(x - dir * L * 0.02, y - hgt * 0.78, x - dir * L * 0.2, y - hgt * 0.36);
+  c.moveTo(x + dir * L * 0.16, y - hgt * 0.42 + arch(0.16));
+  c.quadraticCurveTo(x - dir * L * 0.02, y - hgt * 0.78 + arch(-0.02),
+    x - dir * L * 0.2, y - hgt * 0.36 + arch(-0.2));
   c.closePath(); c.fill();
   c.beginPath();
-  c.moveTo(x + dir * L * 0.24, y + hgt * 0.14);
-  c.quadraticCurveTo(x + dir * L * 0.06, y + hgt * 0.52, x + dir * L * 0.3, y + hgt * 0.4);
+  c.moveTo(x + dir * L * 0.24, y + hgt * 0.14 + arch(0.24));
+  c.quadraticCurveTo(x + dir * L * 0.06, y + hgt * 0.52 + arch(0.06),
+    x + dir * L * 0.3, y + hgt * 0.4 + arch(0.3));
   c.closePath(); c.fill();
-  // gill curve + eye + mouth
+  // gill curve + eye + mouth (eye kept small — a pike is not a cartoon)
   c.strokeStyle = 'rgba(20,40,40,0.55)'; c.lineWidth = Math.max(1.6, L * 0.014);
-  c.beginPath(); c.arc(x + dir * L * 0.3, y, hgt * 0.34, dir > 0 ? -1.1 : 2.0, dir > 0 ? 1.1 : 4.2); c.stroke();
-  c.fillStyle = '#fdf6e3'; c.beginPath(); c.arc(x + dir * L * 0.38, y - hgt * 0.13, L * 0.045, 0, 6.29); c.fill();
-  c.fillStyle = '#12262b'; c.beginPath(); c.arc(x + dir * L * 0.395, y - hgt * 0.13, L * 0.026, 0, 6.29); c.fill();
+  c.beginPath(); c.arc(x + dir * L * 0.3, y + arch(0.3), hgt * 0.34,
+    dir > 0 ? -1.1 : 2.0, dir > 0 ? 1.1 : 4.2); c.stroke();
+  c.fillStyle = '#fdf6e3';
+  c.beginPath(); c.arc(x + dir * L * 0.38, y - hgt * 0.14 + arch(0.38), L * 0.03, 0, 6.29); c.fill();
+  c.fillStyle = '#12262b';
+  c.beginPath(); c.arc(x + dir * L * 0.39, y - hgt * 0.14 + arch(0.38), L * 0.017, 0, 6.29); c.fill();
   c.strokeStyle = 'rgba(20,40,40,0.7)';
   c.beginPath(); c.moveTo(x + dir * L * 0.5, y + hgt * 0.05);
-  c.quadraticCurveTo(x + dir * L * 0.42, y + hgt * 0.14, x + dir * L * 0.36, y + hgt * 0.1); c.stroke();
+  c.quadraticCurveTo(x + dir * L * 0.42, y + hgt * 0.15 + arch(0.42),
+    x + dir * L * 0.35, y + hgt * 0.1 + arch(0.35)); c.stroke();
   c.restore();
 }
 
