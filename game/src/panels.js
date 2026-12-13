@@ -1,0 +1,315 @@
+// panels.js — every HUD surface over the water: top toolbar, sonar/ledger rail,
+// bottom telemetry strip with the tension gauge, aim marker, line and bobber,
+// the ON THE LINE card, catch card, message banner, help and pause overlays.
+
+import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, RARITY, RARITY_COLOR, WEATHERS } from './data.js';
+import { G, tide, clockLabel, phaseLabel, activity, creelTotals, lineBreakN, rodStats, baitStats } from './state.js';
+import { panel, txt, bar, chip, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
+import { fishScreenX, fishScreenY, moodAdvice } from './fight.js';
+
+export const buttons = [];   // {x,y,w,h,id} rebuilt every frame for mouse hit-testing
+export function addButton(x, y, w, h, id) { buttons.push({ x, y, w, h, id }); }
+
+const NAV = [['fish', 'FISH  1'], ['map', 'MAP  2'], ['journal', 'LEDGER  3'], ['shop', 'SHOP  4']];
+
+export function drawToolbar(c) {
+  buttons.length = 0;
+  c.fillStyle = '#07272b'; c.fillRect(0, 0, W, 54);
+  c.fillStyle = COPPER; c.fillRect(0, 54, W, 3);
+  txt(c, 'SALTMARSH', 18, 20, 21, PAPER, 'left', 900);
+  txt(c, 'LEDGER', 18, 42, 13, COPPER, 'left', 900);
+  txt(c, 'a tidal fishing campaign', 152, 33, 13.5, '#9fd8cc', 'left', 600);
+  NAV.forEach(([id, label], i) => {
+    const x = 398 + i * 112, active = G.screen === id;
+    rr(c, x, 9, 104, 36, 9);
+    c.fillStyle = active ? COPPER : 'rgba(253,246,227,0.12)'; c.fill();
+    txt(c, label, x + 52, 27, 15, active ? '#2c1a0c' : PAPER, 'center', 900);
+    addButton(x, 9, 104, 36, 'nav:' + id);
+  });
+  const td = tide();
+  txt(c, '◉ ' + G.coins.toLocaleString() + ' coins', 872, 20, 17, '#ffc857', 'left', 900);
+  txt(c, 'caught ' + G.totalCaught + ' · best ' + G.bestKg.toFixed(2) + ' kg', 872, 41, 12.5, '#cfe8dd', 'left', 700);
+  txt(c, clockLabel() + '  ' + phaseLabel(), 1064, 20, 16, PAPER, 'left', 900);
+  txt(c, td.label + ' · ' + td.metres + ' m', 1064, 41, 12.5, '#9fd8cc', 'left', 700);
+  for (const [id, label, x] of [['help', '?', 1212], ['pause', '❚❚', 1244]]) {
+    rr(c, x, 10, 30, 34, 8); c.fillStyle = 'rgba(253,246,227,0.14)'; c.fill();
+    txt(c, label, x + 15, 27, 15, PAPER, 'center', 900);
+    addButton(x, 10, 30, 34, id);
+  }
+}
+
+export function drawRightRail(c) {
+  const w = WATERS[G.water], td = tide(), tot = creelTotals();
+  c.fillStyle = '#0a3138'; c.fillRect(PANEL_X, 57, W - PANEL_X, 663);
+  c.fillStyle = COPPER; c.fillRect(PANEL_X, 57, 3, 663);
+  const x = PANEL_X + 18, width = W - PANEL_X - 36;
+  txt(c, w.name.toUpperCase(), x, 82, 19, PAPER, 'left', 900);
+  txt(c, w.sub, x, 104, 12.5, '#9fd8cc', 'left', 600);
+  // Tide clock: a sine curve of the day with a now-marker
+  panel(c, x, 118, width, 104);
+  txt(c, 'TIDE CLOCK', x + 12, 134, 11, '#9fd8cc', 'left', 900);
+  txt(c, td.label, x + width - 12, 134, 13, '#ffc857', 'right', 900);
+  c.strokeStyle = '#5ec8e8'; c.lineWidth = 2.6; c.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const h = 4 + i * 0.375, lvl = Math.sin(((h - 5) / 12.4) * Math.PI * 2);
+    const px = x + 14 + i * (width - 28) / 48, py = 182 - lvl * 26;
+    i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+  }
+  c.stroke();
+  const nowH = G.dayMinutes / 60, frac = Math.min(1, Math.max(0, (nowH - 4) / 18));
+  const mx = x + 14 + frac * (width - 28), my = 182 - td.level * 26;
+  c.fillStyle = '#ffc857'; c.beginPath(); c.arc(mx, my, 6, 0, 6.29); c.fill();
+  c.strokeStyle = '#2c1a0c'; c.lineWidth = 2; c.stroke();
+  txt(c, '04:00', x + 14, 212, 10.5, '#9fd8cc', 'left', 700);
+  txt(c, 'high 08:00', x + width / 2, 212, 10.5, '#9fd8cc', 'center', 700);
+  txt(c, '22:00', x + width - 14, 212, 10.5, '#9fd8cc', 'right', 700);
+  // Weather + activity
+  const wth = WEATHERS[G.weather];
+  txt(c, wth.name + ' · wind ' + wth.wind.toFixed(1) + ' kn', x, 242, 13.5, PAPER, 'left', 800);
+  txt(c, 'fish activity', x, 264, 11, '#9fd8cc', 'left', 900);
+  bar(c, x + 96, 258, width - 152, 12, Math.min(1, activity() / 2), activity() > 1.1 ? '#7fd4a8' : '#e0a84c');
+  txt(c, activity().toFixed(2) + '×', x + width, 264, 12.5, PAPER, 'right', 900);
+  drawSonar(c, x, 284, width);
+  // Contract card
+  const ct = CONTRACTS[G.contract];
+  panel(c, x, 452, width, 86, 'rgba(44,26,12,0.85)', 'rgba(255,200,87,0.55)');
+  txt(c, 'CONTRACT ' + (G.contract + 1) + '/14', x + 12, 468, 11, '#ffc857', 'left', 900);
+  txt(c, ct.name, x + 12, 488, 17, PAPER, 'left', 900);
+  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 510, 12.5, '#f2d8a8', 'left', 700);
+  const prog = ct.kind === 'species' ? (G.contractsDone[G.contract] ? 1 : 0)
+    : Math.min(1, G.contractProgress[G.contract] / ct.need);
+  bar(c, x + 12, 522, width - 24, 9, prog, '#ffc857');
+  // Day ledger summary
+  panel(c, x, 550, width, 104);
+  txt(c, "TODAY'S LEDGER", x + 12, 566, 11, '#9fd8cc', 'left', 900);
+  txt(c, tot.count + ' fish in creel', x + 12, 590, 16, PAPER, 'left', 900);
+  txt(c, tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins', x + 12, 612, 14, '#cfe8dd', 'left', 700);
+  txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name + ' ' + tot.best.kg.toFixed(2) + ' kg' : 'best: —',
+    x + 12, 634, 12.5, '#9fd8cc', 'left', 700);
+  txt(c, rodStats().name + ' · ' + baitStats().name, x, 678, 12.5, COPPER, 'left', 800);
+  txt(c, 'B bait · R rod · Q/E drag · M map', x, 698, 11.5, '#7fa8a0', 'left', 600);
+}
+
+function drawSonar(c, x, y, width) {
+  const w = WATERS[G.water], lvl = G.upgrades.sonar;
+  panel(c, x, y, width, 156, 'rgba(4,26,32,0.92)', 'rgba(94,200,232,0.5)');
+  txt(c, 'SONAR', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
+  const depthHere = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
+  txt(c, lvl >= 1 ? 'depth ' + depthHere + ' m' : 'depth —', x + width - 12, y + 16, 13, PAPER, 'right', 900);
+  // cone + bottom profile
+  c.strokeStyle = 'rgba(94,200,232,0.35)'; c.lineWidth = 1.6;
+  c.beginPath(); c.moveTo(x + width / 2, y + 30); c.lineTo(x + 26, y + 128);
+  c.moveTo(x + width / 2, y + 30); c.lineTo(x + width - 26, y + 128); c.stroke();
+  c.strokeStyle = '#c98a4c'; c.lineWidth = 3; c.beginPath();
+  for (let i = 0; i <= 20; i++) {
+    const px = x + 18 + i * (width - 36) / 20;
+    const py = y + 118 + Math.sin(i * 1.35 + G.water * 3) * 9 + i * 0.5;
+    i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+  }
+  c.stroke();
+  if (lvl >= 2) { // fish marks: arches that drift with the tide
+    const td = tide();
+    for (let i = 0; i < 6; i++) {
+      const mx = x + 34 + ((i * 41 + G.t * (3 + td.level * 4)) % (width - 60));
+      const my = y + 52 + (i % 3) * 24 + Math.sin(G.t * 1.4 + i * 2) * 4;
+      c.strokeStyle = i === 2 ? '#ffc857' : '#7fd4a8'; c.lineWidth = 2.6;
+      c.beginPath(); c.arc(mx, my, 9, 3.5, 5.9); c.stroke();
+    }
+  } else {
+    txt(c, 'upgrade sonar to see fish marks', x + width / 2, y + 82, 12, '#7fa8a0', 'center', 700);
+  }
+  txt(c, lvl >= 2 ? 'temp ' + w.temp.toFixed(1) + '°C' : 'temp —', x + 12, y + 142, 12, '#cfe8dd', 'left', 800);
+  txt(c, lvl >= 3 ? 'current ' + w.current.toFixed(1) + ' kn' : 'current —', x + width - 12, y + 142, 12, '#cfe8dd', 'right', 800);
+}
+
+export function drawLineAndBobber(c) {
+  const tip = G.rodTipNow || ROD_TIP;
+  if (G.phase === 'idle' || G.phase === 'landed' || G.phase === 'snapped') {
+    drawAim(c);
+    c.strokeStyle = 'rgba(253,246,227,0.75)'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(tip.x, tip.y);
+    c.quadraticCurveTo(tip.x + 26, tip.y + 74, tip.x + 8, tip.y + 118 + Math.sin(G.t * 2) * 3); c.stroke();
+    bobber(c, tip.x + 8, tip.y + 122 + Math.sin(G.t * 2) * 3);
+    return;
+  }
+  if (G.phase === 'charging') {
+    drawAim(c);
+    c.strokeStyle = 'rgba(253,246,227,0.85)'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(tip.x, tip.y);
+    c.quadraticCurveTo(tip.x - 40 - G.power * 60, tip.y + 30, tip.x - 70 - G.power * 90, tip.y + 96); c.stroke();
+    bobber(c, tip.x - 70 - G.power * 90, tip.y + 100);
+    // power meter arc by the rod
+    panel(c, 330, 250, 210, 58);
+    txt(c, 'CAST POWER', 346, 268, 11, '#9fd8cc', 'left', 900);
+    bar(c, 346, 282, 178, 14, G.power, G.power > 0.85 ? '#ff7a5c' : '#ffc857');
+    txt(c, Math.round(6 + G.power * (rodStats().cast - 6)) + ' m', 524, 268, 15, PAPER, 'right', 900);
+    return;
+  }
+  if (G.phase === 'flying') {
+    c.strokeStyle = 'rgba(253,246,227,0.9)'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(tip.x, tip.y);
+    c.quadraticCurveTo((tip.x + G.lure.x) / 2, Math.min(tip.y, G.lure.y) - 40, G.lure.x, G.lure.y); c.stroke();
+    bobber(c, G.lure.x, G.lure.y);
+    return;
+  }
+  if (G.phase === 'waiting' || G.phase === 'bite') {
+    const dip = G.phase === 'bite' ? 13 + Math.sin(G.t * 26) * 4 : Math.sin(G.t * 2.4) * 3;
+    c.strokeStyle = 'rgba(253,246,227,0.85)'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(tip.x, tip.y);
+    c.quadraticCurveTo((tip.x + G.bobber.x) / 2, Math.max(tip.y, G.bobber.y) - 26, G.bobber.x, G.bobber.y + dip); c.stroke();
+    bobber(c, G.bobber.x, G.bobber.y + dip);
+    if (G.phase === 'bite') {
+      const bx = G.bobber.x, by = G.bobber.y - 64 + Math.sin(G.t * 10) * 4;
+      c.fillStyle = '#ffcf3f'; c.strokeStyle = '#7a3f10'; c.lineWidth = 3;
+      c.beginPath(); c.arc(bx, by, 27, 0, 6.29); c.fill(); c.stroke();
+      txt(c, '!', bx, by + 1, 38, '#7a3f10', 'center', 900);
+      bar(c, bx - 44, by + 36, 88, 9, G.biteT / G.biteWindow, '#ff7a5c');
+      txt(c, 'STRIKE!  SPACE / CLICK', bx, by + 58, 15, '#fff3cf', 'center', 900);
+    } else {
+      txt(c, 'lure ' + G.lureDepth.toFixed(1) + ' m · cast ' + G.castM.toFixed(1) + ' m',
+        G.bobber.x, G.bobber.y - 34, 13, 'rgba(253,246,227,0.92)', 'center', 800);
+    }
+    return;
+  }
+  if (G.phase === 'fight' && G.fight) drawFight(c, tip);
+}
+
+function bobber(c, x, y) {
+  c.fillStyle = '#e8e2d2'; c.beginPath(); c.arc(x, y, 9, 0, 6.29); c.fill();
+  c.fillStyle = '#d8432e'; c.beginPath(); c.arc(x, y, 9, 3.14, 6.29); c.fill();
+  c.fillStyle = '#2c2118'; c.fillRect(x - 1.6, y - 19, 3.2, 11);
+  c.fillStyle = '#ffc857'; c.beginPath(); c.arc(x, y - 20, 3.6, 0, 6.29); c.fill();
+}
+function drawAim(c) {
+  const { x, y } = G.aim;
+  c.strokeStyle = 'rgba(255,200,87,0.95)'; c.lineWidth = 2.6;
+  c.beginPath(); c.ellipse(x, y, 34 + Math.sin(G.t * 4) * 4, 12, 0, 0, 6.29); c.stroke();
+  c.beginPath(); c.ellipse(x, y, 15, 5.5, 0, 0, 6.29); c.stroke();
+  c.beginPath(); c.moveTo(x, y - 30); c.lineTo(x, y - 15); c.moveTo(x, y + 15); c.lineTo(x, y + 30); c.stroke();
+  const w = WATERS[G.water];
+  const depth = (w.depth[0] + (x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
+  panel(c, x - 86, y - 76, 172, 38, 'rgba(7,39,43,0.85)');
+  txt(c, 'spot depth ' + depth + ' m', x, y - 57, 14, PAPER, 'center', 900);
+}
+
+function drawFight(c, tip) {
+  const f = G.fight, sp = SPECIES[f.sp];
+  const fx = fishScreenX(), fy = fishScreenY();
+  const jumping = f.jumpT > 0;
+  const wag = Math.sin(G.t * (jumping ? 16 : 7)) * 0.5;
+  // taut line, sagging less as tension climbs, colour warns near the break
+  const sag = Math.max(2, 66 - f.tension * 0.62);
+  c.strokeStyle = f.tension > 88 ? '#ff6a4c' : f.tension > 66 ? '#ffc857' : 'rgba(253,246,227,0.95)';
+  c.lineWidth = f.tension > 80 ? 3 : 2.2;
+  c.beginPath(); c.moveTo(tip.x, tip.y);
+  c.quadraticCurveTo((tip.x + fx) / 2, Math.max(tip.y, fy) + sag, fx - 40, fy - 6); c.stroke();
+  // spray at the fish + its shadow/reflection
+  c.fillStyle = 'rgba(6,40,46,0.4)';
+  c.beginPath(); c.ellipse(fx, 528, 86, 13, 0, 0, 6.29); c.fill();
+  drawFish(c, sp, fx, fy, 150 + f.kg * 7, -1, wag);
+  if (!jumping) { // half-submerged: waterline over the belly
+    c.fillStyle = 'rgba(18,84,92,0.42)'; c.fillRect(fx - 130, fy + 12, 260, 46);
+  }
+  // ON THE LINE card
+  panel(c, fx - 128, fy - 168, 256, 74, 'rgba(44,26,12,0.92)', RARITY_COLOR[sp.rarity]);
+  txt(c, 'ON THE LINE', fx, fy - 150, 11.5, '#ffc857', 'center', 900);
+  txt(c, sp.name, fx, fy - 128, 20, PAPER, 'center', 900);
+  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, fy - 106, 13.5,
+    RARITY_COLOR[sp.rarity], 'center', 800);
+}
+
+export function drawBottomHud(c) {
+  panel(c, 14, 622, 976, 86, 'rgba(7,39,43,0.92)');
+  const f = G.fight;
+  if (f) {
+    const sp = SPECIES[f.sp];
+    txt(c, 'LINE TENSION', 30, 640, 11, '#9fd8cc', 'left', 900);
+    // gauge with safe / strain / danger zones
+    const gx = 30, gy = 652, gw = 366, gh = 20;
+    rr(c, gx, gy, gw, gh, 10); c.fillStyle = 'rgba(253,246,227,0.16)'; c.fill();
+    c.fillStyle = '#3fae7a'; rr(c, gx + 2, gy + 2, gw * 0.58, gh - 4, 8); c.fill();
+    c.fillStyle = '#e0a84c'; c.fillRect(gx + gw * 0.6, gy + 2, gw * 0.24, gh - 4);
+    c.fillStyle = '#d8432e'; rr(c, gx + gw * 0.86, gy + 2, gw * 0.13, gh - 4, 8); c.fill();
+    const nx = gx + Math.min(1, f.tension / 110) * gw;
+    c.fillStyle = '#fff3cf'; c.strokeStyle = '#2c1a0c'; c.lineWidth = 2.4;
+    c.beginPath(); c.moveTo(nx, gy - 6); c.lineTo(nx - 8, gy - 18); c.lineTo(nx + 8, gy - 18); c.closePath();
+    c.fill(); c.stroke();
+    txt(c, Math.round(f.strain) + ' N / ' + lineBreakN() + ' N break', gx + gw + 14, gy + 10, 15,
+      f.tension > 88 ? '#ff8a6a' : PAPER, 'left', 900);
+    txt(c, moodAdvice(), 30, 694, 15.5, f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
+    chip(c, 596, 630, 'DISTANCE', f.dist.toFixed(1) + ' m');
+    chip(c, 722, 630, 'FISH STAMINA', Math.max(0, Math.round(f.stamina / f.staminaMax * 100)) + ' %', '#7fd4a8');
+    chip(c, 848, 630, 'DRAG  Q/E', Math.round(G.drag * 100) + ' %', '#5ec8e8');
+    bar(c, 596, 678, 370, 9, Math.max(0, f.stamina / f.staminaMax), '#7fd4a8');
+    txt(c, sp.name + ' · mood: ' + f.mood.toUpperCase(), 781, 699, 12, '#cfe8dd', 'center', 800);
+  } else {
+    const hints = {
+      idle: 'Aim with mouse · HOLD click / SPACE to charge, release to cast',
+      charging: 'Release to cast — longer casts reach deeper, bigger fish',
+      flying: 'Cast away…', waiting: 'Watch the bobber. Nibbles tease; the ! is the real bite',
+      bite: 'STRIKE NOW — click or SPACE inside the window!',
+      landed: 'Landed! Hold click / SPACE to cast again', snapped: 'Hold click / SPACE to cast again',
+    };
+    txt(c, hints[G.phase] || '', 30, 646, 16.5, PAPER, 'left', 800);
+    chip(c, 30, 660, 'CAST RANGE', rodStats().cast + ' m');
+    chip(c, 156, 660, 'LURE DEPTH', baitStats().depth.toFixed(1) + ' m', '#5ec8e8');
+    chip(c, 282, 660, 'LINE BREAKS', lineBreakN() + ' N', '#ff8a6a');
+    chip(c, 408, 660, 'DRAG  Q/E', Math.round(G.drag * 100) + ' %', '#7fd4a8');
+    const tot = creelTotals();
+    txt(c, 'creel ' + tot.count + ' fish · ' + tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins today',
+      974, 646, 15, '#ffc857', 'right', 900);
+    txt(c, 'keys: 1 fish · 2 map · 3 ledger · 4 shop · B bait · R rod · H help',
+      974, 690, 12.5, '#9fd8cc', 'right', 700);
+  }
+}
+
+export function drawCatchCard(c) {
+  if (!G.lastCatch || G.catchCardT <= 0) return;
+  const lc = G.lastCatch, sp = SPECIES[lc.sp];
+  const x = 330, y = 150;
+  panel(c, x, y, 344, 196, 'rgba(10,49,56,0.96)', RARITY_COLOR[sp.rarity]);
+  txt(c, lc.isNew ? '★ NEW SPECIES IN THE LEDGER' : lc.isRecord ? '★ PERSONAL RECORD' : 'LANDED',
+    x + 172, y + 26, 13, '#ffc857', 'center', 900);
+  drawFish(c, sp, x + 172, y + 84, 196, 1, Math.sin(G.t * 6) * 0.18);
+  txt(c, sp.name, x + 172, y + 138, 24, PAPER, 'center', 900);
+  txt(c, lc.kg.toFixed(2) + ' kg · ' + lc.cm + ' cm · ' + RARITY[sp.rarity] + ' · +' + lc.coins + ' coins',
+    x + 172, y + 166, 15, RARITY_COLOR[sp.rarity], 'center', 800);
+}
+
+export function drawMessage(c) {
+  if (G.messageT <= 0 || !G.message) return;
+  c.font = '800 16px "Segoe UI", system-ui, sans-serif';
+  const w = Math.min(940, c.measureText(G.message).width + 44);
+  panel(c, (PANEL_X - w) / 2, 66, w, 40, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.6)');
+  txt(c, G.message, PANEL_X / 2, 86, 16, '#fff3cf', 'center', 800);
+}
+
+export function drawOverlays(c) {
+  if (G.paused) {
+    c.fillStyle = 'rgba(4,24,28,0.72)'; c.fillRect(0, 54, W, 666);
+    txt(c, 'PAUSED', W / 2, 330, 54, PAPER, 'center', 900);
+    txt(c, 'Press P or click ❚❚ to keep fishing', W / 2, 378, 18, '#9fd8cc', 'center', 700);
+  }
+  if (G.help) {
+    c.fillStyle = 'rgba(4,24,28,0.8)'; c.fillRect(0, 54, W, 666);
+    panel(c, 290, 110, 700, 520, 'rgba(10,49,56,0.98)', COPPER);
+    txt(c, 'HOW TO FISH THE LEDGER', 640, 152, 30, PAPER, 'center', 900);
+    const lines = [
+      ['1 · Pick a spot', 'Mouse aims on the water. Deeper spots (right) hold bigger fish; sonar shows marks.'],
+      ['2 · Cast', 'HOLD click / SPACE to charge power, release to throw. Rod sets your range.'],
+      ['3 · Strike', 'Nibbles dip the bobber. When the ! pops, click / SPACE inside the shrinking bar.'],
+      ['4 · Fight by reading', 'HOLD to reel while the fish RESTS. RELEASE on SURGE and DIVE or tension'],
+      ['', 'climbs past the line’s breaking strain and it snaps. Q/E sets drag: tight drag'],
+      ['', 'gains line faster but spikes tension harder.'],
+      ['5 · Work the tide', 'Moving water + dawn/dusk + mist or rain = hungry fish. Slack midday is dead.'],
+      ['6 · Campaign', 'Contracts (M) unlock 5 waters. Sell nothing — the creel pays coins on landing.'],
+      ['7 · Gear', 'Shop (4): 5 rods, 5 baits, reel/line/sonar/boat upgrades, 3 saved loadouts.'],
+      ['', 'Progress saves automatically in this browser.'],
+    ];
+    lines.forEach(([a, b], i) => {
+      txt(c, a, 340, 202 + i * 38, 16, '#ffc857', 'left', 900);
+      txt(c, b, 520, 202 + i * 38, 15.5, PAPER, 'left', 600);
+    });
+    txt(c, 'Press H or click ? to close', 640, 596, 15, '#9fd8cc', 'center', 800);
+  }
+}

@@ -1,0 +1,107 @@
+// state.js — the one mutable game state, save/load, tide clock and derived numbers.
+// Everything else reads G; only fight.js and main.js mutate the fishing phases.
+
+import { WATERS, SPECIES, CONTRACTS, RODS, BAITS, LINE_BREAK_N, WEATHERS } from './data.js';
+
+export const G = {
+  screen: 'fish',            // fish | map | shop | journal
+  phase: 'idle',             // idle | charging | flying | waiting | bite | fight | landed | snapped
+  paused: false, help: false, muted: false,
+  t: 0,                      // seconds since boot (animation clock)
+  dayMinutes: 5 * 60 + 40,   // 05:40 — dawn; the tide clock advances as you fish
+  weather: 0,
+  water: 0, contract: 0,
+  coins: 240, rod: 0, bait: 0,
+  ownedRods: [true, false, false, false, false],
+  ownedBaits: [true, false, false, false, false],
+  upgrades: { reel: 0, line: 0, sonar: 1, boat: 0 },
+  loadouts: [
+    { rod: 0, bait: 0 }, { rod: 1, bait: 1 }, { rod: 4, bait: 4 },
+  ],
+  aim: { x: 640, y: 470 },   // chosen spot on the water
+  power: 0, powerDir: 1, castM: 0, lureDepth: 1.2,
+  bobber: { x: 640, y: 470 }, lure: { x: 640, y: 470 },
+  waitT: 0, biteT: 0, biteWindow: 0.85, nibbles: 0,
+  fight: null,               // {species, kg, cm, dist, tension, stamina, mood, moodT, strain, drag}
+  lastCatch: null, catchCardT: 0,
+  creel: [],                 // today's catches {sp, kg, cm, coins, water, when}
+  journal: {},               // species index -> {count, bestKg, bestCm}
+  contractsDone: CONTRACTS.map(() => false),
+  contractProgress: CONTRACTS.map(() => 0),
+  stars: WATERS.map(() => 0),
+  totalCaught: 0, bestKg: 0, message: '', messageT: 0,
+  particles: [], ripples: [], floaters: [],
+  drag: 0.55,                // drag setting 0..1 (Q/E)
+  shot: 0,                   // screenshot staging mode (?shot=1..4), 0 = normal play
+};
+
+export function tide() {
+  // One full tide cycle per game day, high water at 08:00 and 20:00.
+  const h = G.dayMinutes / 60;
+  const level = Math.sin(((h - 5) / 12.4) * Math.PI * 2);   // -1 low .. +1 high
+  const rising = Math.cos(((h - 5) / 12.4) * Math.PI * 2) > 0;
+  const label = level > 0.72 ? 'High water' : level < -0.72 ? 'Low water'
+    : rising ? 'Flood tide ↑' : 'Ebb tide ↓';
+  return { level, rising, label, metres: (2.6 + level * 1.9).toFixed(1) };
+}
+export function clockLabel() {
+  const m = Math.floor(G.dayMinutes) % (24 * 60);
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+export function phaseLabel() {
+  const h = G.dayMinutes / 60;
+  return h < 6.5 ? 'First light' : h < 10 ? 'Morning' : h < 15 ? 'Midday'
+    : h < 18.5 ? 'Afternoon' : h < 20.5 ? 'Golden hour' : 'Dusk';
+}
+// How active fish are right now: tide movement + light + weather all matter.
+export function activity() {
+  const td = tide();
+  const moving = 1 - Math.abs(td.level);                    // slack water is dead
+  const h = G.dayMinutes / 60;
+  const light = (h < 8 || h > 17.5) ? 1.25 : h > 11 && h < 15 ? 0.7 : 1.0;
+  return (0.55 + moving * 0.75) * light * WEATHERS[G.weather].bite;
+}
+export function waterUnlocked(i) {
+  return G.contractsDone.filter(Boolean).length >= WATERS[i].unlock;
+}
+export function rodStats() { return RODS[G.rod]; }
+export function baitStats() { return BAITS[G.bait]; }
+export function lineBreakN() { return LINE_BREAK_N[G.upgrades.line]; }
+export function creelTotals() {
+  return {
+    count: G.creel.length,
+    kg: G.creel.reduce((s, c) => s + c.kg, 0),
+    coins: G.creel.reduce((s, c) => s + c.coins, 0),
+    best: G.creel.reduce((b, c) => (c.kg > (b ? b.kg : 0) ? c : b), null),
+  };
+}
+export function say(msg, seconds = 3.2) { G.message = msg; G.messageT = seconds; }
+
+const SAVE_KEY = 'saltmarsh-ledger-v1';
+export function save() {
+  if (G.shot) return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      coins: G.coins, rod: G.rod, bait: G.bait, water: G.water, contract: G.contract,
+      ownedRods: G.ownedRods, ownedBaits: G.ownedBaits, upgrades: G.upgrades,
+      loadouts: G.loadouts, journal: G.journal, contractsDone: G.contractsDone,
+      contractProgress: G.contractProgress, stars: G.stars, totalCaught: G.totalCaught,
+      bestKg: G.bestKg, dayMinutes: G.dayMinutes, weather: G.weather,
+    }));
+  } catch (e) { /* private mode: play on without a save */ }
+}
+export function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    for (const k of Object.keys(s)) if (k in G) G[k] = s[k];
+  } catch (e) { /* corrupted save: start fresh */ }
+}
+// Deterministic RNG for screenshot staging and fish rolls that must not flicker.
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+export function speciesOf(i) { return SPECIES[i]; }
