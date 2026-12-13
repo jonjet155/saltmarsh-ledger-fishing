@@ -196,8 +196,12 @@ function drawFight(c, tip) {
   const f = G.fight, sp = SPECIES[f.sp];
   const fx = fishScreenX(), fy = fishScreenY(), pose = fishPose();
   const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * 0.5;
-  // hero fish, but proportional: ~155 px for a 139 cm pike beside a 150 px angler
-  const L0 = 100 + f.kg * 4.4, L = L0 * (0.7 + sp.len * 0.27), hgt = L * sp.deep;
+  // hero fish, scaled up ~22% so it reads at thumbnail size: the 139 cm cover
+  // pike draws ~202 px long beside the 150 px angler, still on its leap arc.
+  // L is capped so a giant sturgeon cannot swallow the right rail.
+  const spF = 0.7 + sp.len * 0.27;
+  const L = Math.min(300, (100 + f.kg * 4.4) * 1.22 * spF), L0 = L / spF, hgt = L * sp.deep;
+  const heroS = L / 165;   // splash/spoon scale, 1.22 on the cover pike
   const waterY = FISH_WATER_Y + 10;
   const rot = pose.jumping ? pose.rot : Math.sin(G.t * 3.1) * 0.05;
   // mouth + tail in screen space, through the same rotation the body gets,
@@ -207,7 +211,7 @@ function drawFight(c, tip) {
     y: fy + lx * Math.sin(rot) + ly * Math.cos(rot),
   });
   const mouth = place(-L * 0.5, hgt * 0.05);
-  const tail = place(L * 0.6, wag * 12);
+  const tail = place(L * 0.6, wag * 12 * heroS);
   // shadow on the water under the fish, softer/smaller the higher it leaps,
   // plus broken reflection streaks in the fish's own colours
   const lift = Math.max(0, waterY - fy);
@@ -228,12 +232,14 @@ function drawFight(c, tip) {
   c.quadraticCurveTo((tip.x + mouth.x) / 2, (tip.y + mouth.y) / 2 + sag, mouth.x, mouth.y); c.stroke();
   // the copper spoon it took, glinting at the jaw
   c.save(); c.translate(mouth.x - 3, mouth.y + 5); c.rotate(0.7 + Math.sin(G.t * 9) * 0.25);
+  c.scale(heroS, heroS);
   const spoon = c.createLinearGradient(-9, 0, 9, 0);
   spoon.addColorStop(0, '#f0b070'); spoon.addColorStop(1, '#a85a28');
   c.fillStyle = spoon; c.beginPath(); c.ellipse(0, 0, 10, 4.6, 0, 0, 6.29); c.fill();
   c.strokeStyle = '#e8d8b0'; c.lineWidth = 1.8;
   c.beginPath(); c.arc(11, 3, 4.4, 0.4, 4.6); c.stroke(); c.restore();
-  drawFish(c, sp, fx, fy, L0, -1, wag, 1, rot, pose.bend);
+  // spine bend scales with the fish so the arch keeps its proportion
+  drawFish(c, sp, fx, fy, L0, -1, wag, 1, rot, pose.bend * heroS);
   if (!pose.jumping) { // half-submerged: waterline over the belly, bow foam at the head
     c.fillStyle = 'rgba(18,84,92,0.42)'; c.fillRect(fx - L * 0.72, fy + hgt * 0.24, L * 1.44, 42);
     c.strokeStyle = 'rgba(235,250,245,0.8)'; c.lineWidth = 2.6;
@@ -252,6 +258,7 @@ function drawFight(c, tip) {
 // tail left the water — the disturbance belongs to this fish, at this spot.
 function drawWake(c, fx, tail, waterY, pose, L) {
   const ox = pose.jumping ? tail.x - L * 0.16 : fx + L * 0.34;   // splash origin
+  const s = L / 165;   // crown/droplet scale tracks the hero fish (1.22 on cover)
   // V-wake trailing behind (the fish runs toward the angler, left)
   c.strokeStyle = 'rgba(230,248,240,0.5)'; c.lineWidth = 2.6; c.lineCap = 'round';
   for (const s of [-1, 1]) {
@@ -269,11 +276,11 @@ function drawWake(c, fx, tail, waterY, pose, L) {
   }
   // foam patch + crown spikes where the body burst through
   c.fillStyle = 'rgba(240,252,248,0.85)';
-  c.beginPath(); c.ellipse(ox, waterY + 2, L * 0.3, 7.5, 0, 0, 6.29); c.fill();
-  c.strokeStyle = 'rgba(240,252,248,0.72)'; c.lineWidth = 2.7;
+  c.beginPath(); c.ellipse(ox, waterY + 2, L * 0.3, 7.5 * s, 0, 0, 6.29); c.fill();
+  c.strokeStyle = 'rgba(240,252,248,0.72)'; c.lineWidth = 2.7 * s;
   for (let i = 0; i < 9; i++) {
     const a = -Math.PI / 2 + (i / 8 - 0.5) * 1.9 + Math.sin(i * 5.3) * 0.09;
-    const len = 13 + Math.abs(Math.sin(i * 2.7)) * 21;
+    const len = (13 + Math.abs(Math.sin(i * 2.7)) * 21) * s;
     c.beginPath(); c.moveTo(ox + Math.cos(a) * L * 0.14, waterY);
     c.lineTo(ox + Math.cos(a) * (L * 0.14 + len * 0.72), waterY + Math.sin(a) * len); c.stroke();
   }
@@ -282,10 +289,10 @@ function drawWake(c, fx, tail, waterY, pose, L) {
   c.fillStyle = 'rgba(235,250,245,0.95)';
   for (let i = 0; i < 34; i++) {
     const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 0.95;
-    const reach = 26 + Math.abs(Math.sin(i * 78.233)) * 66;
+    const reach = (26 + Math.abs(Math.sin(i * 78.233)) * 66) * s;
     c.beginPath();
     c.arc(ox + Math.cos(a) * reach * 1.15, waterY + Math.sin(a) * reach,
-      1.7 + Math.abs(Math.sin(i * 3.7)) * 2.6, 0, 6.29); c.fill();
+      (1.7 + Math.abs(Math.sin(i * 3.7)) * 2.6) * s, 0, 6.29); c.fill();
   }
   if (pose.jumping) {
     for (let i = 0; i < 22; i++) {
@@ -293,7 +300,7 @@ function drawWake(c, fx, tail, waterY, pose, L) {
       const x = ox + (tail.x - ox) * t + Math.sin(i * 9.3) * 9;
       const y = waterY + (tail.y - waterY) * t - Math.sin(t * Math.PI) * 16 + Math.cos(i * 7.1) * 7;
       c.globalAlpha = 0.45 + t * 0.55;
-      c.beginPath(); c.arc(x, y, 1.6 + Math.abs(Math.sin(i * 4.3)) * 2.4, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(x, y, (1.6 + Math.abs(Math.sin(i * 4.3)) * 2.4) * s, 0, 6.29); c.fill();
     }
     c.globalAlpha = 1;
   }

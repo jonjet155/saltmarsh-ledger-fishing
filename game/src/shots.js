@@ -55,18 +55,19 @@ export function stageShot(n) {
     };
     G.message = 'SURGE — ease off or the 78 N line goes!';
     G.messageT = 99;
-    // frozen spray at the splash origin under the tail (~713,522), droplets
-    // arcing up the leap path — panels.drawWake draws the crown/wake itself
+    // frozen spray at the splash origin under the tail (~736,522 for the
+    // ~202 px hero pike), droplets arcing up the leap path, scaled with the
+    // fish — panels.drawWake draws the crown/wake itself
     for (let i = 0; i < 40; i++) {
       const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.0;
-      const reach = 30 + Math.abs(Math.sin(i * 78.233)) * 84;
+      const reach = 37 + Math.abs(Math.sin(i * 78.233)) * 102;
       G.particles.push({
-        x: 713 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
-        vx: 0, vy: 0, life: 1.4, r: 1.8 + (i % 4) * 0.8, col: 'rgba(235,250,245,0.95)',
+        x: 736 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
+        vx: 0, vy: 0, life: 1.4, r: 2.2 + (i % 4) * 1.0, col: 'rgba(235,250,245,0.95)',
       });
     }
-    G.ripples.push({ x: 713, y: 524, r: 96, max: 140, life: 0.85 });
-    G.ripples.push({ x: 713, y: 524, r: 54, max: 100, life: 1 });
+    G.ripples.push({ x: 736, y: 524, r: 117, max: 171, life: 0.85 });
+    G.ripples.push({ x: 736, y: 524, r: 66, max: 122, life: 1 });
   } else if (n === 2) {
     G.screen = 'map'; G.water = 3; G.phase = 'idle';   // YOU FISH HERE: Drowned Orchard
   } else if (n === 3) {
