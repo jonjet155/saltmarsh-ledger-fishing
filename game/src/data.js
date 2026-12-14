@@ -152,3 +152,20 @@ export const WEATHERS = [
   { name: 'Soft rain', icon: 'rain', bite: 1.35, wind: 0.7 },
 ];
 export const LOADOUT_NAMES = ['Dawn Drift', 'Channel Rip', 'Deep Ledger'];
+
+// The Harbour Festival: a five-day season layered over the campaign. Every
+// landed fish scores festival points (weight + rarity, bonus for a new
+// species); five rival anglers fish the same waters on their own pace, and
+// the derby table is simply everyone ranked by points. `base` is a rival's
+// points on the morning of festival day 3; `pace` is what they add per day.
+export const FESTIVAL = {
+  name: 'HARBOUR FESTIVAL', season: 'First-Light Season', days: 5,
+  ptsPerKg: 10, ptsPerRarity: 15, newSpeciesBonus: 25, winnerPrize: 1500,
+};
+export const RIVALS = [
+  { name: 'Mara Vane',  home: 3, base: 1312, pace: 196, best: 'Mirror Carp 7.90 kg' },
+  { name: 'Tomas Reed', home: 1, base: 1196, pace: 172, best: 'Riptide Salmon 6.40 kg' },
+  { name: 'Ines Kova',  home: 2, base: 1084, pace: 158, best: 'Mirror Carp 5.85 kg' },
+  { name: 'Bram Holt',  home: 0, base: 972,  pace: 141, best: 'Saltmarsh Bass 4.60 kg' },
+  { name: 'Sella Marr', home: 4, base: 845,  pace: 126, best: 'Pale Burbot 4.15 kg' },
+];

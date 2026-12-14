@@ -6,9 +6,10 @@
 
 Entered in [make.fun — Make the best fishing game](https://make.fun/c/best-fishing-game-20261213-1200).
 
-Gloaming on a lantern-lit estuary. **48 species · 8 waters · 20 contracts ·
-16 gear**, and a tide clock that decides when the fish feed. Every catch is
-weighed, priced and written into the ledger.
+Bright dawn on a festival estuary. **48 species · 8 waters · 20 contracts ·
+16 gear**, a five-day **Harbour Festival** trophy derby against five rival
+anglers, and a tide clock that decides when the fish feed. Every catch is
+weighed, priced, scored and written into the ledger.
 
 ## How to play
 
@@ -28,15 +29,25 @@ server). No network, no build step.
    drag gains line faster and spikes tension harder. Keep reel **cadence**
    in the 60–84/min sweet band to tire the fish fastest — past 92/min the
    line cooks — and watch live **fish depth** as it dives.
-5. **Work the tide** — flood and ebb outfish slack water; first light and the
-   lantern-lit gloaming are prime; mist and soft rain wake the fish up. The
-   tide clock (phase, clock, metres) and weather are always on screen, and
-   the estuary itself darkens into dusk as the evening comes on.
+5. **Work the tide** — flood and ebb outfish slack water; bright first light
+   is prime; mist and soft rain wake the fish up. The tide clock (phase,
+   clock, metres) and weather are always on screen, festival bunting over
+   the dock and a lantern ember as the evening comes on.
 6. **Campaign** — 20 contracts across eight waters (Saltmarsh Flats, Copper
    Channel, Heron Reedbed, Drowned Orchard, Moonpool Deep, Gloaming Reach,
    Wreckwater Hollow, Starfall Estuary) unlock deeper water and pay coins.
    Stars mark each water's mastery: contracts plus a full journal page.
-7. **Gear** — 16 in the shop: 6 rods, 6 baits and reel / line / sonar / boat
+7. **Harbour Festival derby** — a five-day First-Light Season runs over the
+   campaign. Every landed fish scores festival points (10/kg + rarity bonus
+   + 25 for a new species) against five rival anglers — Mara Vane, Tomas
+   Reed, Ines Kova, Bram Holt and Sella Marr — who fish on their own daily
+   pace. The cover banner, campaign map and ledger all show your points and
+   derby rank; passing a rival is called out by name, and the winner takes
+   1,500 coins.
+8. **Trophy case & almanac** — the ledger keeps a trophy case (heaviest
+   catch, species recorded, festival rank), the full derby standings, and
+   an almanac Catch of the Day written up from today's creel.
+9. **Gear** — 16 in the shop: 6 rods, 6 baits and reel / line / sonar / boat
    upgrades, with 3 saved loadouts (Shift+click a slot to save into it).
 
 Keys: `1` fish · `2`/`M` map · `3`/`J` ledger · `4` shop · `B` bait · `R` rod ·
@@ -52,7 +63,9 @@ Keys: `1` fish · `2`/`M` map · `3`/`J` ledger · `4` shop · `B` bait · `R` r
   depth/temp/current, cast metres, and contextual advice
   ("SURGE — release! Let it run.").
 - A day ledger and creel that count every catch, a species journal with
-  silhouettes for the ones still out there, and contract progress with stars.
+  silhouettes for the ones still out there, contract progress with stars,
+  a trophy case, an almanac Catch of the Day, and live derby standings
+  against five named rival anglers across the five-day Harbour Festival.
 - Synthesised WebAudio only: cast whoosh, bobber plip, bite alarm, reel
   clicks, splash, coin chime, dawn birds. No audio files.
 - Source split by job under `game/src/`: `data.js` (catalogues), `state.js`

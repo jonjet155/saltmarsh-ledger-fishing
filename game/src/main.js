@@ -7,7 +7,7 @@ import { G, load, save, say, waterUnlocked } from './state.js';
 import { drawWorld, drawScaleBadge } from './scene.js';
 import {
   buttons, drawToolbar, drawRightRail, drawLineAndBobber, drawBottomHud,
-  drawCatchCard, drawMessage, drawOverlays,
+  drawCatchCard, drawMessage, drawOverlays, drawFestivalBanner,
 } from './panels.js';
 import { drawMap, drawJournal, drawShop } from './screens.js';
 import { startCharge, releaseCast, updateCast, hookSet, updateFight } from './fight.js';
@@ -177,7 +177,8 @@ function render() {
   c.clearRect(0, 0, W, H);
   if (G.screen === 'fish') {
     drawWorld(c);
-    drawScaleBadge(c, 14, 64);
+    drawFestivalBanner(c);
+    drawScaleBadge(c, 990, 64, 'right');
     drawLineAndBobber(c);
     drawRightRail(c);
     drawBottomHud(c);

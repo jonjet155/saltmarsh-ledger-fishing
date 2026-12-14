@@ -1,7 +1,7 @@
 // state.js — the one mutable game state, save/load, tide clock and derived numbers.
 // Everything else reads G; only fight.js and main.js mutate the fishing phases.
 
-import { WATERS, SPECIES, CONTRACTS, RODS, BAITS, LINE_BREAK_N, WEATHERS } from './data.js';
+import { WATERS, SPECIES, CONTRACTS, RODS, BAITS, LINE_BREAK_N, WEATHERS, FESTIVAL, RIVALS } from './data.js';
 
 export const G = {
   screen: 'fish',            // fish | map | shop | journal
@@ -30,6 +30,7 @@ export const G = {
   contractProgress: CONTRACTS.map(() => 0),
   stars: WATERS.map(() => 0),
   totalCaught: 0, bestKg: 0, message: '', messageT: 0,
+  festivalDay: 1, festivalPoints: 0,   // Harbour Festival season + derby score
   particles: [], ripples: [], floaters: [],
   drag: 0.55,                // drag setting 0..1 (Q/E)
   shot: 0,                   // screenshot staging mode (?shot=1..4), 0 = normal play
@@ -77,6 +78,42 @@ export function creelTotals() {
 }
 export function say(msg, seconds = 3.2) { G.message = msg; G.messageT = seconds; }
 
+// --- Harbour Festival / derby ------------------------------------------------
+// Points for one landed fish: weight is the base, rarity and a first-ever
+// species pay bonuses, so a rare light fish can outscore a common heavy one.
+export function festivalPointsFor(kg, rarity, isNew) {
+  return Math.round(kg * FESTIVAL.ptsPerKg + rarity * FESTIVAL.ptsPerRarity
+    + (isNew ? FESTIVAL.newSpeciesBonus : 0));
+}
+// Rivals fish on a steady pace from their day-3-morning base; the table is
+// deterministic from the festival clock, so it never flickers between screens.
+export function derbyStandings() {
+  const elapsed = (G.festivalDay - 3) + (G.dayMinutes - 412) / 1440;  // days since day 3, 06:52
+  const rows = RIVALS.map((r) => ({
+    name: r.name, home: r.home, best: r.best, you: false,
+    points: Math.max(0, Math.round(r.base + r.pace * elapsed)),
+  }));
+  rows.push({ name: 'YOU', home: G.water, best: '', you: true, points: G.festivalPoints });
+  rows.sort((a, b) => b.points - a.points);
+  rows.forEach((r, i) => { r.rank = i + 1; });
+  return rows;
+}
+export function derbyRank() { return derbyStandings().find((r) => r.you).rank; }
+// Trophy case: three honours read straight off the journal and festival score.
+export function trophyCase() {
+  let heaviest = null;
+  for (const [i, rec] of Object.entries(G.journal)) {
+    if (!heaviest || rec.bestKg > heaviest.kg) heaviest = { sp: Number(i), kg: rec.bestKg };
+  }
+  return [
+    { label: 'HEAVIEST CATCH', value: heaviest ? SPECIES[heaviest.sp].name + ' ' + heaviest.kg.toFixed(2) + ' kg' : '—' },
+    { label: 'SPECIES RECORDED', value: Object.keys(G.journal).length + ' / ' + SPECIES.length },
+    { label: 'FESTIVAL DERBY', value: G.festivalPoints.toLocaleString() + ' pts · #' + derbyRank() + ' of ' + (RIVALS.length + 1) },
+  ];
+}
+// Almanac Catch of the Day: today's heaviest creel fish, written up nightly.
+export function catchOfTheDay() { return creelTotals().best; }
+
 const SAVE_KEY = 'saltmarsh-ledger-v1';
 export function save() {
   if (G.shot) return;
@@ -87,6 +124,7 @@ export function save() {
       loadouts: G.loadouts, journal: G.journal, contractsDone: G.contractsDone,
       contractProgress: G.contractProgress, stars: G.stars, totalCaught: G.totalCaught,
       bestKg: G.bestKg, dayMinutes: G.dayMinutes, weather: G.weather,
+      festivalDay: G.festivalDay, festivalPoints: G.festivalPoints,
     }));
   } catch (e) { /* private mode: play on without a save */ }
 }

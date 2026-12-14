@@ -6,7 +6,8 @@ import { G } from './state.js';
 
 function richProgress() {
   G.coins = 2840; G.totalCaught = 104; G.bestKg = 8.42;
-  G.dayMinutes = 19 * 60 + 42; G.weather = 1;             // gloaming, sea mist, high water
+  G.dayMinutes = 6 * 60 + 52; G.weather = 1;              // bright dawn, sea mist, high water
+  G.festivalDay = 3; G.festivalPoints = 1248;             // derby #2 — Mara Vane leads by 64
   G.rod = 3; G.bait = 1;
   G.ownedRods = [true, true, true, true, false, false];
   G.ownedBaits = [true, true, true, true, false, false];
@@ -34,13 +35,13 @@ function richProgress() {
     26: { count: 5, bestKg: 0.83, bestCm: 42 }, 27: { count: 2, bestKg: 3.36, bestCm: 85 },
   };
   G.creel = [
-    { sp: 15, kg: 8.42, cm: 123, coins: 527, water: 3, when: '19:18' },
-    { sp: 6, kg: 3.74, cm: 100, coins: 203, water: 1, when: '18:57' },
-    { sp: 13, kg: 6.85, cm: 124, coins: 335, water: 2, when: '18:41' },
-    { sp: 3, kg: 4.86, cm: 111, coins: 225, water: 0, when: '18:22' },
-    { sp: 11, kg: 3.1, cm: 82, coins: 102, water: 2, when: '18:05' },
-    { sp: 10, kg: 1.66, cm: 64, coins: 33, water: 2, when: '17:52' },
-    { sp: 2, kg: 2.1, cm: 69, coins: 55, water: 0, when: '17:38' },
+    { sp: 15, kg: 8.42, cm: 123, coins: 527, water: 3, when: '06:41' },
+    { sp: 6, kg: 3.74, cm: 100, coins: 203, water: 1, when: '06:28' },
+    { sp: 13, kg: 6.85, cm: 124, coins: 335, water: 2, when: '06:12' },
+    { sp: 3, kg: 4.86, cm: 111, coins: 225, water: 0, when: '05:57' },
+    { sp: 11, kg: 3.1, cm: 82, coins: 102, water: 2, when: '05:44' },
+    { sp: 10, kg: 1.66, cm: 64, coins: 33, water: 2, when: '05:31' },
+    { sp: 2, kg: 2.1, cm: 69, coins: 55, water: 0, when: '05:18' },
   ];
   G.drag = 0.62;
 }
@@ -60,19 +61,19 @@ export function stageShot(n) {
     };
     G.message = 'SURGE — ease off or the 78 N line goes!';
     G.messageT = 99;
-    // frozen spray at the splash origin under the tail (~736,522 for the
-    // ~202 px hero pike), droplets arcing up the leap path, scaled with the
+    // frozen spray at the splash origin under the tail (~747,522 for the
+    // ~229 px hero pike), droplets arcing up the leap path, scaled with the
     // fish — panels.drawWake draws the crown/wake itself
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 44; i++) {
       const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.0;
-      const reach = 37 + Math.abs(Math.sin(i * 78.233)) * 102;
+      const reach = 40 + Math.abs(Math.sin(i * 78.233)) * 112;
       G.particles.push({
-        x: 736 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
-        vx: 0, vy: 0, life: 1.4, r: 2.2 + (i % 4) * 1.0, col: 'rgba(235,250,245,0.95)',
+        x: 747 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
+        vx: 0, vy: 0, life: 1.4, r: 2.4 + (i % 4) * 1.1, col: 'rgba(235,250,245,0.95)',
       });
     }
-    G.ripples.push({ x: 736, y: 524, r: 117, max: 171, life: 0.85 });
-    G.ripples.push({ x: 736, y: 524, r: 66, max: 122, life: 1 });
+    G.ripples.push({ x: 747, y: 524, r: 128, max: 186, life: 0.85 });
+    G.ripples.push({ x: 747, y: 524, r: 72, max: 134, life: 1 });
   } else if (n === 2) {
     G.screen = 'map'; G.water = 3; G.phase = 'idle';   // YOU FISH HERE: Drowned Orchard
   } else if (n === 3) {

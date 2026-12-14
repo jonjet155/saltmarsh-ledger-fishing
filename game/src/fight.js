@@ -2,8 +2,8 @@
 // The fight is read, not mashed: the fish telegraphs surge / rest / dive, and
 // reeling into a surge spikes tension toward the line's breaking strain.
 
-import { SPECIES, WATERS, CONTRACTS, REEL_SPEED } from './data.js';
-import { G, activity, rodStats, baitStats, lineBreakN, say, save, clockLabel } from './state.js';
+import { SPECIES, WATERS, CONTRACTS, REEL_SPEED, FESTIVAL } from './data.js';
+import { G, activity, rodStats, baitStats, lineBreakN, say, save, clockLabel, festivalPointsFor, derbyStandings } from './state.js';
 import { ROD_TIP, splashAt, coinBurst } from './scene.js';
 import { sfx } from './audio.js';
 
@@ -188,10 +188,21 @@ function landFish() {
   const entry = { sp: f.sp, kg: f.kg, cm: f.cm, coins, water: G.water, when: clockLabel() };
   G.creel.unshift(entry); G.coins += coins; G.totalCaught++;
   G.bestKg = Math.max(G.bestKg, f.kg);
-  G.lastCatch = { ...entry, isNew, isRecord };
+  // Harbour Festival scoring: points land with the fish, and passing a
+  // rival on the derby table is called out by name.
+  const rankBefore = derbyStandings().find((r) => r.you).rank;
+  const festivalPts = festivalPointsFor(f.kg, sp.rarity, isNew);
+  G.festivalPoints += festivalPts;
+  const rows = derbyStandings(), rankNow = rows.find((r) => r.you).rank;
+  G.lastCatch = { ...entry, isNew, isRecord, festivalPts };
   G.catchCardT = 6; G.phase = 'landed'; G.fight = null;
   splashAt(330, 512, 44, 1.5); coinBurst(330, 440);
   G.floaters.push({ x: 330, y: 408, text: '+' + coins + ' coins', life: 1.6, size: 26 });
+  G.floaters.push({ x: 330, y: 376, text: '★ +' + festivalPts + ' festival pts', life: 1.9, size: 22, color: '#ffd88a' });
+  if (rankNow < rankBefore) {
+    say('DERBY #' + rankNow + ' — you pass ' + rows[rankNow].name + '! '
+      + (rankNow === 1 ? 'You lead the Harbour Festival.' : rows[0].name + ' still leads.'), 4.6);
+  }
   sfx.splash(true); sfx.coin(); if (isNew || sp.rarity >= 3) sfx.fanfare();
   checkContracts(entry);
   advanceClock(7); save();
@@ -222,6 +233,15 @@ function checkContracts(entry) {
 }
 export function advanceClock(minutes) {
   G.dayMinutes += minutes;
+  if (G.dayMinutes >= 24 * 60) {           // festival day rolls over at midnight
+    G.dayMinutes -= 24 * 60;
+    G.creel = [];                          // yesterday's ledger is written up
+    if (G.festivalDay < FESTIVAL.days) {
+      G.festivalDay++;
+      say('★ ' + FESTIVAL.name + ' — DAY ' + G.festivalDay + ' of ' + FESTIVAL.days
+        + '. Derby standings in the ledger (3).', 5);
+    }
+  }
   if (Math.random() < 0.16) G.weather = Math.floor(Math.random() * 4);
 }
 export function moodAdvice() {
