@@ -121,13 +121,13 @@ export function drawWorld(c) {
   drawBirds(c, dusk);
   // Water body — teal by day, purple-ember reflections at gloaming
   const wat = c.createLinearGradient(0, horizon, 0, 720);
-  wat.addColorStop(0, w.water[0]); wat.addColorStop(0.35, w.water[1]); wat.addColorStop(1, '#175f6b');
+  wat.addColorStop(0, w.water[0]); wat.addColorStop(0.35, w.water[1]); wat.addColorStop(1, '#12525e');
   // v5: a warm dawn wash over the water lifts cover luminance with margin
   // while the hero fish and silhouettes keep their contrast against it.
   c.fillStyle = wat; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
-  // v7: a stronger golden wash — dawn light lying on the water lifts the
-  // cover's luminance and warms the scene without adding a single panel
-  c.fillStyle = 'rgba(255,214,150,0.23)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  // v7c: golden wash pulled back (0.23 washed the thumbnail out in blind
+  // judging) — dawn warmth stays, fish/splash contrast comes back
+  c.fillStyle = 'rgba(255,214,150,0.13)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   if (dusk > 0.03) {
     const wg = c.createLinearGradient(0, horizon, 0, 720);
     wg.addColorStop(0, 'rgba(240,140,90,' + 0.28 * dusk + ')');
