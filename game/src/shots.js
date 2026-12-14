@@ -48,6 +48,7 @@ function richProgress() {
 
 export function stageShot(n) {
   G.shot = n;
+  G.t = 9.6;                       // frozen animation clock: deterministic shots
   richProgress();
   if (n === 1) {
     // Cover: peak fight in the Drowned Orchard — big pike leaping on a taut line.
@@ -61,19 +62,19 @@ export function stageShot(n) {
     };
     G.message = 'SURGE — ease off or the 78 N line goes!';
     G.messageT = 99;
-    // frozen spray at the splash origin under the tail (~747,522 for the
-    // ~229 px hero pike), droplets arcing up the leap path, scaled with the
-    // fish — panels.drawWake draws the crown/wake itself
+    // frozen spray at the splash origin under the tail (~765,522 for the
+    // ~252 px v5 hero pike), droplets arcing up the leap path, scaled with
+    // the fish — panels.drawWake draws the crown/wake itself
     for (let i = 0; i < 44; i++) {
       const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.0;
       const reach = 40 + Math.abs(Math.sin(i * 78.233)) * 112;
       G.particles.push({
-        x: 747 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
+        x: 765 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
         vx: 0, vy: 0, life: 1.4, r: 2.4 + (i % 4) * 1.1, col: 'rgba(235,250,245,0.95)',
       });
     }
-    G.ripples.push({ x: 747, y: 524, r: 128, max: 186, life: 0.85 });
-    G.ripples.push({ x: 747, y: 524, r: 72, max: 134, life: 1 });
+    G.ripples.push({ x: 765, y: 524, r: 128, max: 186, life: 0.85 });
+    G.ripples.push({ x: 765, y: 524, r: 72, max: 134, life: 1 });
   } else if (n === 2) {
     G.screen = 'map'; G.water = 3; G.phase = 'idle';   // YOU FISH HERE: Drowned Orchard
   } else if (n === 3) {

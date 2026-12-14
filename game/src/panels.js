@@ -3,7 +3,7 @@
 // the ON THE LINE card, catch card, message banner, help and pause overlays.
 
 import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, RARITY, RARITY_COLOR, WEATHERS, FESTIVAL } from './data.js';
-import { G, tide, clockLabel, phaseLabel, activity, creelTotals, lineBreakN, rodStats, baitStats, derbyStandings } from './state.js';
+import { G, tide, clockLabel, phaseLabel, activity, creelTotals, lineBreakN, rodStats, baitStats, derbyStandings, sonarForecast, festivalPointsFor } from './state.js';
 import { panel, txt, bar, chip, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
 import { fishScreenX, fishScreenY, fishPose, moodAdvice, FISH_WATER_Y } from './fight.js';
 
@@ -44,10 +44,11 @@ export function drawFestivalBanner(c) {
   const rows = derbyStandings(), you = rows.find((r) => r.you), lead = rows[0];
   const g = c.createLinearGradient(14, 64, 14, 114);
   g.addColorStop(0, '#ffd88a'); g.addColorStop(1, '#f0a84c');
-  rr(c, 14, 64, 468, 50, 14); c.fillStyle = g; c.fill();
+  rr(c, 14, 64, 516, 50, 14); c.fillStyle = g; c.fill();
   c.strokeStyle = '#8a5a1e'; c.lineWidth = 2; c.stroke();
   txt(c, '★ ' + FESTIVAL.name + ' · DAY ' + G.festivalDay + '/' + FESTIVAL.days,
     30, 82, 21, '#4a2c0c', 'left', 900);
+  txt(c, FESTIVAL.season, 514, 82, 13.5, '#6e4210', 'right', 900);
   txt(c, G.festivalPoints.toLocaleString() + ' pts · DERBY #' + you.rank
     + (you.rank === 1 ? ' · you lead!' : ' · ' + lead.name + ' leads by ' + (lead.points - you.points)),
     30, 103, 14.5, '#6e4210', 'left', 900);
@@ -60,79 +61,104 @@ export function drawRightRail(c) {
   c.fillStyle = rail; c.fillRect(PANEL_X, 57, W - PANEL_X, 663);
   c.fillStyle = COPPER; c.fillRect(PANEL_X, 57, 3, 663);
   const x = PANEL_X + 18, width = W - PANEL_X - 36;
-  txt(c, w.name.toUpperCase(), x, 82, 19, PAPER, 'left', 900);
-  txt(c, w.sub, x, 104, 12.5, '#9fd8cc', 'left', 600);
+  txt(c, w.name.toUpperCase(), x, 80, 19, PAPER, 'left', 900);
+  txt(c, w.sub, x, 100, 12.5, '#9fd8cc', 'left', 600);
   // Tide clock: big clock + phase + metres over a sine curve with a now-marker
-  panel(c, x, 118, width, 104);
-  txt(c, 'TIDE CLOCK', x + 12, 134, 11, '#9fd8cc', 'left', 900);
-  txt(c, td.label.toUpperCase(), x + width - 12, 134, 13.5, '#ffc857', 'right', 900);
-  txt(c, clockLabel(), x + 12, 160, 27, PAPER, 'left', 900);
-  txt(c, phaseLabel().toUpperCase() + ' · ' + td.metres + ' m', x + width - 12, 160, 15, '#5ec8e8', 'right', 900);
+  panel(c, x, 110, width, 94);
+  txt(c, 'TIDE CLOCK', x + 12, 125, 11, '#9fd8cc', 'left', 900);
+  txt(c, td.label.toUpperCase(), x + width - 12, 125, 13.5, '#ffc857', 'right', 900);
+  txt(c, clockLabel(), x + 12, 150, 27, PAPER, 'left', 900);
+  txt(c, phaseLabel().toUpperCase() + ' · ' + td.metres + ' m', x + width - 12, 150, 15, '#5ec8e8', 'right', 900);
   c.strokeStyle = '#5ec8e8'; c.lineWidth = 2.6; c.beginPath();
   for (let i = 0; i <= 48; i++) {
     const h = 4 + i * 0.375, lvl = Math.sin(((h - 5) / 12.4) * Math.PI * 2);
-    const px = x + 14 + i * (width - 28) / 48, py = 194 - lvl * 15;
+    const px = x + 14 + i * (width - 28) / 48, py = 182 - lvl * 13;
     i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
   }
   c.stroke();
   const nowH = G.dayMinutes / 60, frac = Math.min(1, Math.max(0, (nowH - 4) / 18));
-  const mx = x + 14 + frac * (width - 28), my = 194 - td.level * 15;
+  const mx = x + 14 + frac * (width - 28), my = 182 - td.level * 13;
   c.fillStyle = '#ffc857'; c.beginPath(); c.arc(mx, my, 6, 0, 6.29); c.fill();
   c.strokeStyle = '#2c1a0c'; c.lineWidth = 2; c.stroke();
-  txt(c, '04:00', x + 14, 212, 10.5, '#9fd8cc', 'left', 700);
-  txt(c, 'high 08:00', x + width / 2, 212, 10.5, '#9fd8cc', 'center', 700);
-  txt(c, '22:00', x + width - 14, 212, 10.5, '#9fd8cc', 'right', 700);
-  // Weather + activity
+  txt(c, '04:00', x + 14, 198, 10.5, '#9fd8cc', 'left', 700);
+  txt(c, 'high 08:00', x + width / 2, 198, 10.5, '#9fd8cc', 'center', 700);
+  txt(c, '22:00', x + width - 14, 198, 10.5, '#9fd8cc', 'right', 700);
+  // Season + weather strip (v5): the festival season and today's weather
+  // in one readable band, with the live fish-activity meter under it.
   const wth = WEATHERS[G.weather];
-  txt(c, wth.name + ' · wind ' + wth.wind.toFixed(1) + ' kn', x, 242, 13.5, PAPER, 'left', 800);
-  txt(c, 'fish activity', x, 264, 11, '#9fd8cc', 'left', 900);
-  bar(c, x + 96, 258, width - 152, 12, Math.min(1, activity() / 2), activity() > 1.1 ? '#7fd4a8' : '#e0a84c');
-  txt(c, activity().toFixed(2) + '×', x + width, 264, 12.5, PAPER, 'right', 900);
-  drawSonar(c, x, 284, width);
+  panel(c, x, 212, width, 38, 'rgba(255,216,138,0.95)', '#8a5a1e');
+  txt(c, 'WEATHER · ' + wth.name, x + 12, 224, 12.5, '#4a2c0c', 'left', 900);
+  txt(c, 'wind ' + wth.wind.toFixed(1) + ' kn', x + width - 12, 224, 11.5, '#6e4210', 'right', 900);
+  txt(c, 'fish activity', x + 12, 241, 10.5, '#6e4210', 'left', 900);
+  bar(c, x + 92, 235, width - 150, 11, Math.min(1, activity() / 2),
+    activity() > 1.1 ? '#2e7a4c' : '#c96a35', 'rgba(74,44,12,0.25)');
+  txt(c, activity().toFixed(2) + '×', x + width - 12, 241, 12, '#4a2c0c', 'right', 900);
+  drawSonar(c, x, 258, width);
+  drawBaitChoice(c, x, 396, width);
   // Contract card
   const ct = CONTRACTS[G.contract];
-  panel(c, x, 434, width, 82, 'rgba(96,54,20,0.88)', 'rgba(255,200,87,0.65)');
-  txt(c, 'CONTRACT ' + (G.contract + 1) + '/' + CONTRACTS.length, x + 12, 449, 11, '#ffc857', 'left', 900);
+  panel(c, x, 464, width, 74, 'rgba(96,54,20,0.88)', 'rgba(255,200,87,0.65)');
+  txt(c, 'CONTRACT ' + (G.contract + 1) + '/' + CONTRACTS.length, x + 12, 478, 11, '#ffc857', 'left', 900);
   txt(c, ct.kind === 'species' ? WATERS[ct.water].name
     : G.contractProgress[G.contract] + ' / ' + ct.need + (ct.kind === 'weight' ? ' kg' : ' fish'),
-    x + width - 12, 449, 12.5, '#f2d8a8', 'right', 900);
-  txt(c, ct.name, x + 12, 470, 20, PAPER, 'left', 900);
-  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 491, 13.5, '#f2d8a8', 'left', 700);
+    x + width - 12, 478, 12.5, '#f2d8a8', 'right', 900);
+  txt(c, ct.name, x + 12, 498, 20, PAPER, 'left', 900);
+  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 518, 13.5, '#f2d8a8', 'left', 700);
   const prog = ct.kind === 'species' ? (G.contractsDone[G.contract] ? 1 : 0)
     : Math.min(1, G.contractProgress[G.contract] / ct.need);
-  bar(c, x + 12, 502, width - 24, 9, prog, '#ffc857');
+  bar(c, x + 12, 528, width - 24, 8, prog, '#ffc857');
   // Derby strip: leader vs you, gap bar — the rival you are chasing, named.
   const rows = derbyStandings(), you = rows.find((r) => r.you), lead = rows[0];
-  panel(c, x, 524, width, 46, 'rgba(255,216,138,0.96)', '#8a5a1e');
-  txt(c, 'DERBY #' + you.rank, x + 12, 538, 14, '#4a2c0c', 'left', 900);
+  panel(c, x, 546, width, 42, 'rgba(255,216,138,0.96)', '#8a5a1e');
+  txt(c, 'DERBY #' + you.rank, x + 12, 559, 14, '#4a2c0c', 'left', 900);
   txt(c, you.rank === 1 ? 'you lead the festival!' : lead.name + ' leads by ' + (lead.points - you.points),
-    x + width - 12, 538, 11.5, '#6e4210', 'right', 900);
-  bar(c, x + 12, 552, width - 24, 9, lead.points ? you.points / lead.points : 1, '#c96a35', 'rgba(74,44,12,0.25)');
-  // Day ledger summary
-  panel(c, x, 578, width, 92);
-  txt(c, "TODAY'S LEDGER", x + 12, 591, 11, '#9fd8cc', 'left', 900);
-  txt(c, tot.count + ' fish in creel', x + 12, 613, 20, PAPER, 'left', 900);
-  txt(c, tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins', x + 12, 635, 16, '#ffc857', 'left', 900);
-  txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name + ' ' + tot.best.kg.toFixed(2) + ' kg' : 'best: —',
-    x + 12, 655, 12, '#cfe8dd', 'left', 700);
-  txt(c, rodStats().name + ' · ' + baitStats().name, x, 678, 12.5, COPPER, 'left', 800);
-  txt(c, 'B bait · R rod · Q/E drag · M map', x, 698, 11.5, '#7fa8a0', 'left', 600);
+    x + width - 12, 559, 11.5, '#6e4210', 'right', 900);
+  bar(c, x + 12, 572, width - 24, 9, lead.points ? you.points / lead.points : 1, '#c96a35', 'rgba(74,44,12,0.25)');
+  // Day ledger summary — catch counted, weighed, priced
+  panel(c, x, 596, width, 72);
+  txt(c, "TODAY'S LEDGER", x + 12, 609, 11, '#9fd8cc', 'left', 900);
+  txt(c, tot.count + ' fish · ' + tot.kg.toFixed(2) + ' kg', x + 12, 631, 19, PAPER, 'left', 900);
+  txt(c, tot.coins + ' coins' + (tot.best
+    ? ' · best ' + SPECIES[tot.best.sp].name + ' ' + tot.best.kg.toFixed(2) + ' kg' : ''),
+    x + 12, 653, 12, '#ffc857', 'left', 800);
+  txt(c, rodStats().name + ' · drag ' + Math.round(G.drag * 100) + '%', x, 684, 12.5, COPPER, 'left', 800);
+  txt(c, 'B bait · R rod · Q/E drag · M map', x, 703, 11.5, '#7fa8a0', 'left', 600);
+}
+
+// BAIT CHOICE (v5): the active bait big, its real effect (lure depth +
+// attraction multiplier, both wired into bite timing and species rolls),
+// and the owned alternatives as chips — B cycles through them.
+const BAIT_SHORT = ['Worm', 'Spoon', 'Popper', 'Jig', 'Moth', 'Shad'];
+function drawBaitChoice(c, x, y, width) {
+  const bait = baitStats();
+  panel(c, x, y, width, 60, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.65)');
+  txt(c, 'BAIT CHOICE · B', x + 12, y + 14, 10.5, '#ffc857', 'left', 900);
+  txt(c, bait.depth.toFixed(1) + ' m · attract ' + bait.attract.toFixed(2) + '×',
+    x + width - 12, y + 14, 11.5, '#7fd4a8', 'right', 900);
+  txt(c, '● ' + bait.name, x + 12, y + 34, 16.5, PAPER, 'left', 900);
+  BAITS.forEach((b, i) => {
+    if (!G.ownedBaits[i]) return;
+    const cx = x + 12 + i * 56;
+    rr(c, cx, y + 44, 50, 12, 6);
+    c.fillStyle = i === G.bait ? '#ffc857' : 'rgba(253,246,227,0.16)'; c.fill();
+    txt(c, BAIT_SHORT[i], cx + 25, y + 50.5, 9.5, i === G.bait ? '#4a2c0c' : '#cfe8dd', 'center', 900);
+  });
 }
 
 function drawSonar(c, x, y, width) {
   const w = WATERS[G.water], lvl = G.upgrades.sonar;
-  panel(c, x, y, width, 140, 'rgba(8,52,62,0.92)', 'rgba(94,200,232,0.55)');
-  txt(c, 'SONAR · DEPTH', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
+  panel(c, x, y, width, 130, 'rgba(8,52,62,0.92)', 'rgba(94,200,232,0.55)');
+  txt(c, 'SONAR FORECAST', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
   const depthHere = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
   txt(c, lvl >= 1 ? depthHere + ' m' : '— m', x + width - 12, y + 18, 21, PAPER, 'right', 900);
   // cone + bottom profile
   c.strokeStyle = 'rgba(94,200,232,0.35)'; c.lineWidth = 1.6;
-  c.beginPath(); c.moveTo(x + width / 2, y + 30); c.lineTo(x + 26, y + 112);
-  c.moveTo(x + width / 2, y + 30); c.lineTo(x + width - 26, y + 112); c.stroke();
+  c.beginPath(); c.moveTo(x + width / 2, y + 28); c.lineTo(x + 26, y + 88);
+  c.moveTo(x + width / 2, y + 28); c.lineTo(x + width - 26, y + 88); c.stroke();
   c.strokeStyle = '#c98a4c'; c.lineWidth = 3; c.beginPath();
   for (let i = 0; i <= 20; i++) {
     const px = x + 18 + i * (width - 36) / 20;
-    const py = y + 102 + Math.sin(i * 1.35 + G.water * 3) * 8 + i * 0.5;
+    const py = y + 80 + Math.sin(i * 1.35 + G.water * 3) * 7 + i * 0.4;
     i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
   }
   c.stroke();
@@ -140,15 +166,19 @@ function drawSonar(c, x, y, width) {
     const td = tide();
     for (let i = 0; i < 6; i++) {
       const mx = x + 34 + ((i * 41 + G.t * (3 + td.level * 4)) % (width - 60));
-      const my = y + 48 + (i % 3) * 20 + Math.sin(G.t * 1.4 + i * 2) * 4;
+      const my = y + 42 + (i % 3) * 16 + Math.sin(G.t * 1.4 + i * 2) * 3;
       c.strokeStyle = i === 2 ? '#ffc857' : '#7fd4a8'; c.lineWidth = 2.6;
-      c.beginPath(); c.arc(mx, my, 9, 3.5, 5.9); c.stroke();
+      c.beginPath(); c.arc(mx, my, 8, 3.5, 5.9); c.stroke();
     }
   } else {
-    txt(c, 'upgrade sonar to see fish marks', x + width / 2, y + 74, 12, '#7fa8a0', 'center', 700);
+    txt(c, 'upgrade sonar to see fish marks', x + width / 2, y + 58, 12, '#7fa8a0', 'center', 700);
   }
-  txt(c, lvl >= 2 ? 'temp ' + w.temp.toFixed(1) + '°C' : 'temp —', x + 12, y + 126, 12, '#cfe8dd', 'left', 800);
-  txt(c, lvl >= 3 ? 'current ' + w.current.toFixed(1) + ' kn' : 'current —', x + width - 12, y + 126, 12, '#cfe8dd', 'right', 800);
+  // Forecast line: best feeding window in the next 6 h + prize species/depth
+  const fc = sonarForecast();
+  txt(c, lvl >= 2 ? 'Best ' + fc.window + ' · ' + fc.name + ' at ' + fc.depth + ' m'
+    : 'forecast needs a chirp unit', x + 12, y + 104, 12.5, '#ffd88a', 'left', 900);
+  txt(c, lvl >= 2 ? 'temp ' + w.temp.toFixed(1) + '°C' : 'temp —', x + 12, y + 121, 11.5, '#cfe8dd', 'left', 800);
+  txt(c, lvl >= 3 ? 'current ' + w.current.toFixed(1) + ' kn' : 'current —', x + width - 12, y + 121, 11.5, '#cfe8dd', 'right', 800);
 }
 
 export function drawLineAndBobber(c) {
@@ -225,11 +255,12 @@ function drawFight(c, tip) {
   const f = G.fight, sp = SPECIES[f.sp];
   const fx = fishScreenX(), fy = fishScreenY(), pose = fishPose();
   const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * 0.5;
-  // hero fish, scaled up so it owns the thumbnail: the 139 cm cover pike
-  // draws ~229 px long beside the 150 px angler, still on its leap arc.
+  // hero fish, scaled up so it owns the thumbnail: v5 the 139 cm cover
+  // pike draws ~252 px long beside the angler, still on its leap arc —
+  // bigger and cleaner than v4, which lost the thumbnail comparison.
   // L is capped so a giant sturgeon cannot swallow the right rail.
   const spF = 0.7 + sp.len * 0.27;
-  const L = Math.min(330, (100 + f.kg * 4.4) * 1.38 * spF), L0 = L / spF, hgt = L * sp.deep;
+  const L = Math.min(355, (100 + f.kg * 4.4) * 1.52 * spF), L0 = L / spF, hgt = L * sp.deep;
   const heroS = L / 165;   // splash/spoon scale, tracks the hero fish
   const waterY = FISH_WATER_Y + 10;
   const rot = pose.jumping ? pose.rot : Math.sin(G.t * 3.1) * 0.05;
@@ -274,13 +305,17 @@ function drawFight(c, tip) {
     c.strokeStyle = 'rgba(235,250,245,0.8)'; c.lineWidth = 2.6;
     c.beginPath(); c.ellipse(mouth.x + 8, waterY, 30, 6.5, 0, 3.3, 6.1); c.stroke();
   }
-  // ON THE LINE card, clear of the leap
-  const cardY = Math.min(fy, waterY) - 158;
-  panel(c, fx - 128, cardY, 256, 74, 'rgba(44,26,12,0.92)', RARITY_COLOR[sp.rarity]);
-  txt(c, 'ON THE LINE', fx, cardY + 18, 11.5, '#ffc857', 'center', 900);
-  txt(c, sp.name, fx, cardY + 41, 21, PAPER, 'center', 900);
-  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, cardY + 62, 13.5,
+  // TROPHY MOMENT card (v5), clear of the leap: what is on the line, what
+  // it beats, and what it pays in festival points if landed — all live.
+  const cardY = Math.min(fy, waterY) - 198;
+  const pts = festivalPointsFor(f.kg, sp.rarity, !G.journal[f.sp]);
+  panel(c, fx - 152, cardY, 304, 92, 'rgba(44,26,12,0.94)', '#ffc857');
+  txt(c, '★ TROPHY CATCH — ON THE LINE', fx, cardY + 19, 12.5, '#ffc857', 'center', 900);
+  txt(c, sp.name, fx, cardY + 46, 25, PAPER, 'center', 900);
+  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, cardY + 68, 14.5,
     RARITY_COLOR[sp.rarity], 'center', 800);
+  txt(c, (f.kg > G.bestKg ? 'beats best ' + G.bestKg.toFixed(2) + ' kg · ' : '')
+    + '+' + pts + ' festival pts', fx, cardY + 84, 12.5, '#ffd88a', 'center', 900);
 }
 
 // Splash crown, foam rings, V-wake and droplet trail, all anchored where the
@@ -408,7 +443,7 @@ export function drawCatchCard(c) {
   const lc = G.lastCatch, sp = SPECIES[lc.sp];
   const x = 330, y = 150;
   panel(c, x, y, 344, 216, 'rgba(14,74,82,0.97)', RARITY_COLOR[sp.rarity]);
-  txt(c, lc.isNew ? '★ NEW SPECIES IN THE LEDGER' : lc.isRecord ? '★ PERSONAL RECORD' : 'LANDED',
+  txt(c, lc.isNew ? '★ TROPHY CATCH — NEW SPECIES' : lc.isRecord ? '★ TROPHY CATCH — PERSONAL RECORD' : '★ TROPHY CATCH — LANDED',
     x + 172, y + 26, 13, '#ffc857', 'center', 900);
   drawFish(c, sp, x + 172, y + 84, 196, 1, Math.sin(G.t * 6) * 0.18);
   txt(c, sp.name, x + 172, y + 138, 24, PAPER, 'center', 900);
@@ -444,17 +479,19 @@ export function drawOverlays(c) {
       ['', 'climbs past the line’s breaking strain and it snaps. Q/E sets drag: tight drag'],
       ['', 'gains line faster but spikes tension harder. Keep CADENCE in the 60–84/min'],
       ['', 'sweet band to tire it fast; watch FISH DEPTH as it dives.'],
-      ['5 · Work the tide', 'Moving water + gloaming + mist or rain = hungry fish. Slack midday is dead.'],
+      ['5 · Work the tide', 'Moving water + gloaming + mist or rain = hungry fish. The SONAR FORECAST'],
+      ['', 'names the best feeding window, prize species and depth; BAIT CHOICE (B)'],
+      ['', 'sets lure depth + attraction. Species cruise visibly under the surface.'],
       ['6 · Campaign', '20 contracts (M) unlock 8 waters, 48 species. The creel pays coins on landing.'],
-      ['7 · Festival derby', 'Five festival days: every fish scores pts (weight + rarity). Outscore Mara'],
-      ['', 'Vane and four rival anglers — standings and trophy case live in the ledger (3).'],
+      ['7 · Festival derby', 'Five festival days: every fish scores pts (weight + rarity). The derby'],
+      ['', 'leader fishes beside you in a skiff — outscore Mara Vane and four rivals.'],
       ['8 · Gear', 'Shop (4): 16 gear — 6 rods, 6 baits, reel/line/sonar/boat, 3 saved loadouts.'],
       ['', 'Progress saves automatically in this browser.'],
     ];
     lines.forEach(([a, b], i) => {
-      txt(c, a, 340, 190 + i * 32, 15.5, '#ffc857', 'left', 900);
-      txt(c, b, 520, 190 + i * 32, 15, PAPER, 'left', 600);
+      txt(c, a, 340, 186 + i * 30, 15.5, '#ffc857', 'left', 900);
+      txt(c, b, 520, 186 + i * 30, 15, PAPER, 'left', 600);
     });
-    txt(c, 'Press H or click ? to close', 640, 596, 15, '#9fd8cc', 'center', 800);
+    txt(c, 'Press H or click ? to close', 640, 606, 15, '#9fd8cc', 'center', 800);
   }
 }

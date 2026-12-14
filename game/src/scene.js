@@ -2,8 +2,8 @@
 // animated water, the dock and angler, parametric fish, particles and weather.
 // Also owns the shared canvas helpers (rounded panels, text, bars) panels.js uses.
 
-import { WATERS, SCALE_LABEL } from './data.js';
-import { G, tide, rng } from './state.js';
+import { WATERS, SPECIES, SCALE_LABEL } from './data.js';
+import { G, tide, rng, derbyStandings } from './state.js';
 
 export const INK = '#0b2e33', PAPER = '#fdf6e3', COPPER = '#e08a4c', TEAL = '#14555c';
 export const PANEL_X = 1004, HORIZON = 318, DOCK_Y = 486;
@@ -53,11 +53,13 @@ export function chip(c, x, y, label, value, color = COPPER) {
   txt(c, value, x + 10, y + 28, 16, color, 'left', 800);
 }
 
+// v5 declutter: fewer, calmer reeds and birds so the angler + hero fish own
+// the thumbnail (v4's busy edges lost the blind thumbnail comparison).
 const reedRand = rng(1234);
-const REEDS = Array.from({ length: 130 }, () => ({
-  x: reedRand() * 1000, h: 40 + reedRand() * 95, lean: reedRand() * 14 - 7, ph: reedRand() * 6.28,
+const REEDS = Array.from({ length: 64 }, () => ({
+  x: reedRand() * 1000, h: 34 + reedRand() * 72, lean: reedRand() * 14 - 7, ph: reedRand() * 6.28,
 }));
-const BIRDS = Array.from({ length: 7 }, (_, i) => ({ x: i * 170 + 60, y: 92 + (i % 3) * 34, sp: 14 + i * 3, ph: i * 1.7 }));
+const BIRDS = Array.from({ length: 4 }, (_, i) => ({ x: i * 260 + 90, y: 96 + (i % 2) * 30, sp: 14 + i * 3, ph: i * 1.7 }));
 
 export function drawWorld(c) {
   const w = WATERS[G.water], td = tide(), dusk = gloaming();
@@ -65,8 +67,8 @@ export function drawWorld(c) {
   // Sky — bright dawn cream and apricot, the thumbnail hero. Evening adds a
   // warm ember wash only; the sky itself never goes dark (v3's mistake).
   const sky = c.createLinearGradient(0, 54, 0, horizon);
-  sky.addColorStop(0, '#ffe9bb'); sky.addColorStop(0.45, w.sky[1]);
-  sky.addColorStop(0.8, w.sky[0]); sky.addColorStop(1, '#fff0c4');
+  sky.addColorStop(0, '#fff3cf'); sky.addColorStop(0.45, '#fbe8bc');
+  sky.addColorStop(0.8, w.sky[0]); sky.addColorStop(1, '#fff6d8');
   c.fillStyle = sky; c.fillRect(0, 54, PANEL_X, horizon - 54);
   if (dusk > 0.03) {
     const dg = c.createLinearGradient(0, 54, 0, horizon);
@@ -98,8 +100,8 @@ export function drawWorld(c) {
   c.fillStyle = dusk > 0.4 ? '#ffb35c' : '#fff3cf';
   c.beginPath(); c.arc(sunX, sunY, 34 + dusk * 7, 0, 6.29); c.fill();
   // Clouds — cream by day, purple-pink silhouettes at dusk
-  c.fillStyle = dusk > 0.4 ? 'rgba(74,44,96,0.62)' : 'rgba(255,250,238,0.75)';
-  for (let i = 0; i < 5; i++) {
+  c.fillStyle = dusk > 0.4 ? 'rgba(74,44,96,0.62)' : 'rgba(255,250,238,0.65)';
+  for (let i = 0; i < 3; i++) {
     const cx = ((i * 263 + G.t * (4 + i)) % 1150) - 80, cy = 96 + i * 30;
     for (const [dx, dy, r] of [[0, 0, 30], [34, 6, 22], [-34, 8, 20], [8, -12, 20]]) {
       c.beginPath(); c.ellipse(cx + dx, cy + dy, r * 1.7, r * 0.55, 0, 0, 6.29); c.fill();
@@ -109,8 +111,11 @@ export function drawWorld(c) {
   drawBirds(c, dusk);
   // Water body — teal by day, purple-ember reflections at gloaming
   const wat = c.createLinearGradient(0, horizon, 0, 720);
-  wat.addColorStop(0, w.water[0]); wat.addColorStop(0.35, w.water[1]); wat.addColorStop(1, '#0e4a56');
+  wat.addColorStop(0, w.water[0]); wat.addColorStop(0.35, w.water[1]); wat.addColorStop(1, '#175f6b');
+  // v5: a warm dawn wash over the water lifts cover luminance with margin
+  // while the hero fish and silhouettes keep their contrast against it.
   c.fillStyle = wat; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  c.fillStyle = 'rgba(255,214,150,0.13)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   if (dusk > 0.03) {
     const wg = c.createLinearGradient(0, horizon, 0, 720);
     wg.addColorStop(0, 'rgba(240,140,90,' + 0.28 * dusk + ')');
@@ -140,6 +145,7 @@ export function drawWorld(c) {
   }
   c.globalAlpha = 1;
   if (dusk > 0.3) drawLanternShore(c, horizon, dusk);
+  drawRivalBoat(c, horizon);
   drawUnderwater(c, horizon);
   drawReeds(c, horizon, 0.45);
   drawDock(c, horizon, dusk);
@@ -243,25 +249,96 @@ function drawBirds(c, dusk = 0) {
   }
 }
 
+// v5 rival boat: the derby leader (or runner-up, if you lead) fishes the
+// same water from a skiff in the background — name, rank and points live
+// from derbyStandings(), rod out, bobber down. The race is visible, not
+// just a number in a panel.
+function drawRivalBoat(c, horizon) {
+  const rows = derbyStandings();
+  const rival = rows.find((r) => !r.you);
+  if (!rival) return;
+  const bob = Math.sin(G.t * 1.6) * 3, bx = 918, by = horizon + 16 + bob;
+  // name pill above the boat, right-aligned clear of the trophy card
+  const label = '★ ' + rival.name.toUpperCase() + ' · #' + rival.rank + ' · '
+    + rival.points.toLocaleString() + ' pts';
+  c.font = '900 13px "Segoe UI", system-ui, sans-serif';
+  const lw = c.measureText(label).width + 26;
+  panel(c, 992 - lw, horizon - 96, lw, 27, 'rgba(44,26,12,0.92)', '#ffc857');
+  txt(c, label, 992 - lw / 2, horizon - 82, 13, '#ffd88a', 'center', 900);
+  // hull: copper-trimmed skiff, bright enough to read against the water
+  c.fillStyle = '#1d5a63';
+  c.beginPath(); c.moveTo(bx - 74, by); c.lineTo(bx + 74, by);
+  c.lineTo(bx + 54, by + 27); c.lineTo(bx - 52, by + 27); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(253,246,227,0.5)'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#e08a4c'; c.fillRect(bx - 76, by - 6, 152, 8);
+  c.globalAlpha = 0.35; c.fillStyle = '#9fd8cc';
+  for (let i = 0; i < 4; i++) c.fillRect(bx - 58 + i * 7 + Math.sin(G.t * 2.4 + i * 2) * 5,
+    by + 32 + i * 8, 104 - i * 16, 3);
+  c.globalAlpha = 1;
+  // rival angler silhouette: plum coat, cap, seated on the stern thwart
+  const ax = bx - 26, ay = by + 2;
+  c.strokeStyle = '#3a2c4e'; c.lineWidth = 10; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(ax, ay - 24); c.lineTo(ax + 18, ay - 14);
+  c.moveTo(ax + 2, ay - 24); c.lineTo(ax + 14, ay - 6); c.stroke();
+  c.fillStyle = '#5a3a6e';
+  c.beginPath(); c.moveTo(ax - 13, ay - 62); c.quadraticCurveTo(ax, ay - 70, ax + 13, ay - 62);
+  c.lineTo(ax + 15, ay - 24); c.quadraticCurveTo(ax, ay - 18, ax - 15, ay - 24); c.closePath(); c.fill();
+  c.fillStyle = '#e8b08a'; c.beginPath(); c.arc(ax + 1, ay - 74, 10, 0, 6.29); c.fill();
+  c.fillStyle = '#2c2145'; c.beginPath(); c.ellipse(ax + 1, ay - 82, 13, 5.5, -0.06, 3.14, 6.29); c.fill();
+  c.fillRect(ax + 6, ay - 84, 15, 4);
+  c.strokeStyle = '#5a3a6e'; c.lineWidth = 8;
+  c.beginPath(); c.moveTo(ax + 9, ay - 54); c.lineTo(ax + 34, ay - 42); c.stroke();
+  // rod arcing out over the water, line down to a bobber with ripple rings
+  const tipX = bx + 48, tipY = ay - 92 + Math.sin(G.t * 1.3) * 3;
+  c.strokeStyle = '#4a3220'; c.lineWidth = 3.6;
+  c.beginPath(); c.moveTo(ax + 30, ay - 44);
+  c.quadraticCurveTo(bx + 22, ay - 84, tipX, tipY); c.stroke();
+  const bobX = bx + 62, bobY = horizon + 44 + Math.sin(G.t * 2.6) * 2.5;
+  c.strokeStyle = 'rgba(253,246,227,0.8)'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(tipX, tipY);
+  c.quadraticCurveTo(tipX + 12, (tipY + bobY) / 2, bobX, bobY); c.stroke();
+  c.fillStyle = '#e8e2d2'; c.beginPath(); c.arc(bobX, bobY, 5.5, 0, 6.29); c.fill();
+  c.fillStyle = '#d8432e'; c.beginPath(); c.arc(bobX, bobY, 5.5, 3.14, 6.29); c.fill();
+  c.strokeStyle = 'rgba(230,248,240,0.55)'; c.lineWidth = 1.8;
+  c.beginPath(); c.ellipse(bobX, bobY + 3, 17 + Math.sin(G.t * 2.2) * 3, 4.5, 0, 0, 6.29); c.stroke();
+  // gold festival pennant on a short stern mast
+  c.strokeStyle = '#3c2c20'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(bx - 58, by - 2); c.lineTo(bx - 58, by - 52); c.stroke();
+  c.fillStyle = '#ffc857';
+  c.beginPath(); c.moveTo(bx - 58, by - 52); c.lineTo(bx - 34, by - 45);
+  c.lineTo(bx - 58, by - 38); c.closePath(); c.fill();
+}
+
 function drawUnderwater(c, horizon) {
-  // Light shafts + drifting motes + shadow fish cruising below the surface
+  // Light shafts + the water's own species cruising below the surface in
+  // their real colours and silhouettes (v5): a deep-bodied bream, a thin
+  // eel, a banded perch and a long zander read as different fish at a
+  // glance — the 48-species catalogue made visible, not just counted.
   c.save(); c.beginPath(); c.rect(0, horizon, PANEL_X, 720 - horizon); c.clip();
   c.fillStyle = 'rgba(255,190,130,' + (0.07 - gloaming() * 0.04) + ')';
-  for (let i = 0; i < 5; i++) {
-    const x = 180 + i * 190 + Math.sin(G.t * 0.4 + i) * 22;
+  for (let i = 0; i < 4; i++) {
+    const x = 220 + i * 230 + Math.sin(G.t * 0.4 + i) * 22;
     c.beginPath(); c.moveTo(x, horizon); c.lineTo(x + 60, horizon);
     c.lineTo(x + 150, 720); c.lineTo(x + 30, 720); c.closePath(); c.fill();
   }
-  for (let i = 0; i < 4; i++) {
-    const dir = i % 2 ? 1 : -1;
-    const x = ((G.t * (16 + i * 6) * dir + i * 330) % 1250 + 1250) % 1250 - 120;
-    const y = horizon + 130 + i * 62 + Math.sin(G.t + i * 2) * 10;
-    c.fillStyle = 'rgba(4,34,40,0.4)';
-    fishPath(c, x, y, 74 + i * 16, 0.36, dir, Math.sin(G.t * 5 + i) * 0.1);
-    c.fill();
-  }
+  const pool = SPECIES.filter((s) => s.water === G.water)
+    .sort((a, b) => b.deep - a.deep);            // deepest body to thinnest eel
+  const picks = [0, 2, 5, 1, 3];                 // most distinct silhouettes
+  const lanes = [
+    { x: 448, y: 562, L: 112, dir: 1 }, { x: 618, y: 588, L: 122, dir: -1 },
+    { x: 882, y: 548, L: 104, dir: 1 }, { x: 548, y: 528, L: 88, dir: -1 },
+    { x: 762, y: 530, L: 92, dir: 1 },
+  ];
+  lanes.forEach((lane, i) => {
+    const sp = pool[picks[i] % pool.length];
+    const x = lane.x + Math.sin(G.t * 0.35 + i * 2.2) * 30;
+    const y = lane.y + Math.sin(G.t * 0.9 + i * 1.7) * 5;
+    drawFish(c, sp, x, y, lane.L, lane.dir, Math.sin(G.t * 4.2 + i * 1.9) * 0.32, 0.8);
+    if (i < 3) txt(c, sp.name, x, y - lane.L * sp.deep * 0.5 - 12, 10.5,
+      'rgba(253,246,227,0.85)', 'center', 800);
+  });
   c.fillStyle = 'rgba(230,250,240,0.5)';
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 20; i++) {
     const x = (i * 137 + Math.sin(G.t * 0.7 + i) * 16) % PANEL_X;
     const y = horizon + 30 + ((i * 83 + G.t * 9) % 330);
     c.globalAlpha = 0.12 + (i % 5) * 0.05;
@@ -298,47 +375,27 @@ function drawDock(c, horizon, dusk = 0) {
   for (const px of [36, 128, 228]) c.fillRect(px, DOCK_Y + 14, 13, 120);
   c.fillStyle = 'rgba(255,220,160,0.16)';
   c.fillRect(0, DOCK_Y, 268, 4);
-  // crates + bucket + coiled rope
-  c.fillStyle = '#8a6238'; rr(c, 26, DOCK_Y - 42, 52, 42, 4); c.fill();
-  c.strokeStyle = '#5e4024'; c.lineWidth = 3; c.strokeRect(30, DOCK_Y - 38, 44, 34);
-  c.fillStyle = '#a8763e'; rr(c, 44, DOCK_Y - 74, 44, 34, 4); c.fill(); c.strokeRect(47, DOCK_Y - 71, 38, 28);
+  // one crate + creel bucket — v5 keeps the dock clean around the angler
+  c.fillStyle = '#8a6238'; rr(c, 30, DOCK_Y - 44, 54, 44, 4); c.fill();
+  c.strokeStyle = '#5e4024'; c.lineWidth = 3; c.strokeRect(34, DOCK_Y - 40, 46, 36);
   c.fillStyle = '#3f6b74'; c.beginPath();
-  c.moveTo(96, DOCK_Y - 30); c.lineTo(128, DOCK_Y - 30); c.lineTo(123, DOCK_Y); c.lineTo(101, DOCK_Y); c.closePath(); c.fill();
-  c.strokeStyle = '#c8a86a'; c.lineWidth = 4;
-  c.beginPath(); c.ellipse(150, DOCK_Y - 4, 20, 6, 0, 0, 6.29); c.stroke();
-  c.beginPath(); c.ellipse(150, DOCK_Y - 9, 14, 4.5, 0, 0, 6.29); c.stroke();
+  c.moveTo(100, DOCK_Y - 32); c.lineTo(134, DOCK_Y - 32); c.lineTo(128, DOCK_Y); c.lineTo(106, DOCK_Y); c.closePath(); c.fill();
   // lantern post with warm glow — the gloaming hero light, doubled at dusk
   c.fillStyle = '#3c2c20'; c.fillRect(246, DOCK_Y - 118, 7, 118);
   c.fillRect(246, DOCK_Y - 122, 30, 6);                       // arm over the water
   lanternGlow(c, 272, DOCK_Y - 104, 38 + dusk * 42, Math.max(dusk, 0.16));
   c.strokeStyle = 'rgba(30,22,16,0.9)'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(272, DOCK_Y - 119); c.lineTo(272, DOCK_Y - 117); c.stroke();
-  {
-    // Harbour Festival bunting sagging from the post back over the crates:
-    // bright pennants by day, small lantern embers between them at dusk.
-    c.strokeStyle = 'rgba(60,40,24,0.85)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(250, DOCK_Y - 118);
-    c.quadraticCurveTo(140, DOCK_Y - 74, 18, DOCK_Y - 112); c.stroke();
-    const flagCols = ['#e8734a', '#ffc857', '#2e9a8a', '#f2e3b8', '#5ec8e8'];
-    for (let i = 0; i < 9; i++) {
-      const t = (i + 0.5) / 9;
-      const lx = (1 - t) * (1 - t) * 250 + 2 * (1 - t) * t * 140 + t * t * 18;
-      const ly = (1 - t) * (1 - t) * (DOCK_Y - 118) + 2 * (1 - t) * t * (DOCK_Y - 74)
-        + t * t * (DOCK_Y - 112) + Math.sin(G.t * 1.8 + i * 1.6) * 2;
-      c.fillStyle = flagCols[i % flagCols.length];
-      c.beginPath(); c.moveTo(lx - 9, ly); c.lineTo(lx + 9, ly); c.lineTo(lx, ly + 20);
-      c.closePath(); c.fill();
-      if (dusk > 0.3 && i % 3 === 1) lanternGlow(c, lx, ly + 26, 24 * dusk + 8, dusk * 0.8);
-    }
-    // reflection column under the hero lantern, broken by the ripple
-    for (let i = 0; i < 13; i++) {
-      const yy = DOCK_Y + 26 + i * 12, wdt = 16 + i * 3.2;
-      c.globalAlpha = dusk * (0.55 - i * 0.036) * (0.65 + 0.35 * Math.sin(G.t * 3 + i * 2.1));
-      c.fillStyle = '#ffb35c';
-      c.fillRect(272 - wdt / 2 + Math.sin(G.t * 2.4 + i * 2.6) * 6, yy, wdt, 3.4);
-    }
-    c.globalAlpha = 1;
+  // v5: the festival bunting is gone — it was thumbnail noise across the
+  // angler. The festival reads from the banner, the rival's pennant and
+  // the derby panels instead. Lantern reflection stays for gloaming.
+  for (let i = 0; i < 13; i++) {
+    const yy = DOCK_Y + 26 + i * 12, wdt = 16 + i * 3.2;
+    c.globalAlpha = dusk * (0.55 - i * 0.036) * (0.65 + 0.35 * Math.sin(G.t * 3 + i * 2.1));
+    c.fillStyle = '#ffb35c';
+    c.fillRect(272 - wdt / 2 + Math.sin(G.t * 2.4 + i * 2.6) * 6, yy, wdt, 3.4);
   }
+  c.globalAlpha = 1;
   drawAngler(c);
   // reflection shimmer under the dock
   c.fillStyle = 'rgba(20,60,64,0.35)';
@@ -354,10 +411,12 @@ function drawAngler(c) {
   c.strokeStyle = '#37474f'; c.lineWidth = 13; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-4, -52); c.lineTo(-12, -4); c.moveTo(8, -52); c.lineTo(18, -4); c.stroke();
   c.fillStyle = '#263238'; rr(c, -24, -10, 24, 10, 4); c.fill(); rr(c, 8, -10, 24, 10, 4); c.fill();
-  // copper oilskin coat
-  c.fillStyle = '#c96a35';
-  c.beginPath(); c.moveTo(-17, -118); c.quadraticCurveTo(0, -128, 17, -118);
-  c.lineTo(21, -48); c.quadraticCurveTo(0, -40, -21, -48); c.closePath(); c.fill();
+  // copper oilskin coat — v5 brighter and broader: a clean silhouette
+  // against the dawn sky at thumbnail size
+  c.fillStyle = '#d97742';
+  c.beginPath(); c.moveTo(-19, -120); c.quadraticCurveTo(0, -131, 19, -120);
+  c.lineTo(23, -46); c.quadraticCurveTo(0, -38, -23, -46); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(74,38,16,0.55)'; c.lineWidth = 2.4; c.stroke();
   c.fillStyle = '#a8542a'; c.fillRect(-21, -72, 42, 7);
   c.fillStyle = '#f2d8a8'; c.fillRect(-3, -116, 6, 62);
   // head + flat cap + scarf

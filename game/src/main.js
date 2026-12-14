@@ -155,6 +155,7 @@ function buyUpgrade(key) {
 }
 
 function update(dt) {
+  if (G.shot) return;              // staged shots hold one frozen pose
   G.t += dt;
   if (G.messageT > 0 && !G.shot) G.messageT -= dt;
   if (G.catchCardT > 0 && !G.shot) G.catchCardT -= dt;

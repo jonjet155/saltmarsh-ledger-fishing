@@ -54,13 +54,34 @@ export function phaseLabel() {
   return h < 6.5 ? 'First light' : h < 10 ? 'Morning' : h < 15 ? 'Midday'
     : h < 17.5 ? 'Afternoon' : h < 20.5 ? 'Gloaming' : 'Dusk';
 }
-// How active fish are right now: tide movement + light + weather all matter.
-export function activity() {
-  const td = tide();
-  const moving = 1 - Math.abs(td.level);                    // slack water is dead
-  const h = G.dayMinutes / 60;
+// How active fish are at a given hour: tide movement + light + weather.
+export function activityAt(h) {
+  const level = Math.sin(((h - 5) / 12.4) * Math.PI * 2);
+  const moving = 1 - Math.abs(level);                       // slack water is dead
   const light = (h < 8 || h > 17.5) ? 1.25 : h > 11 && h < 15 ? 0.7 : 1.0;
   return (0.55 + moving * 0.75) * light * WEATHERS[G.weather].bite;
+}
+export function activity() { return activityAt(G.dayMinutes / 60); }
+// Sonar forecast (v5): scan the next six hours of tide/light/weather for the
+// best feeding window, and name the water's prize species + the depth it
+// holds at (the same depth preference rollSpecies uses when you hook one).
+export function sonarForecast() {
+  const pool = SPECIES.map((s, i) => ({ s, i })).filter((e) => e.s.water === G.water);
+  const target = pool.reduce((b, e) =>
+    (e.s.rarity > b.s.rarity || (e.s.rarity === b.s.rarity && e.s.kg[1] > b.s.kg[1])) ? e : b, pool[0]);
+  let bestH = G.dayMinutes / 60, bestA = -1;
+  for (let k = 0; k <= 12; k++) {
+    const h = (G.dayMinutes / 60 + k * 0.5) % 24, a = activityAt(h);
+    if (a > bestA) { bestA = a; bestH = h; }
+  }
+  const slot = Math.ceil(bestH * 2) / 2;                    // never in the past
+  const hh = String(Math.floor(slot) % 24).padStart(2, '0');
+  const mm = slot % 1 >= 0.5 ? '30' : '00';
+  const midKg = (target.s.kg[0] + target.s.kg[1]) / 2;
+  const w = WATERS[G.water];
+  const depth = Math.max(w.depth[0], Math.min(w.depth[1], 0.8 + midKg * 0.55));
+  return { sp: target.i, name: target.s.name, window: hh + ':' + mm,
+    depth: depth.toFixed(1), activity: bestA };
 }
 export function waterUnlocked(i) {
   return G.contractsDone.filter(Boolean).length >= WATERS[i].unlock;

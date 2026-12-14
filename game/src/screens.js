@@ -178,13 +178,13 @@ export function drawJournal(c) {
     fitTxt(c, t.value, 86, y + 9, 300, 16.5, PAPER, 'left');
   });
   c.fillStyle = 'rgba(255,200,87,0.35)'; c.fillRect(408, 566, 2, 124);
-  txt(c, 'ALMANAC · CATCH OF THE DAY', 428, 572, 15, '#ffc857', 'left', 900);
+  txt(c, '★ TROPHY MOMENT · CATCH OF THE DAY', 428, 572, 15, '#ffc857', 'left', 900);
   const cod = catchOfTheDay();
   if (cod) {
-    drawFish(c, SPECIES[cod.sp], 492, 622, 118, 1, Math.sin(G.t * 3) * 0.12);
-    txt(c, SPECIES[cod.sp].name, 572, 606, 21, PAPER, 'left', 900);
-    txt(c, cod.kg.toFixed(2) + ' kg · ' + cod.cm + ' cm', 572, 630, 16, '#ffc857', 'left', 900);
-    txt(c, WATERS[cod.water].name + ' · ' + cod.when, 572, 652, 13, '#cfe8dd', 'left', 700);
+    drawFish(c, SPECIES[cod.sp], 506, 624, 152, 1, Math.sin(G.t * 3) * 0.12);
+    txt(c, SPECIES[cod.sp].name, 600, 604, 24, PAPER, 'left', 900);
+    txt(c, cod.kg.toFixed(2) + ' kg · ' + cod.cm + ' cm', 600, 630, 18, '#ffc857', 'left', 900);
+    txt(c, WATERS[cod.water].name + ' · ' + cod.when + ' · personal best', 600, 652, 13, '#cfe8dd', 'left', 700);
     const lead = derbyStandings()[0];
     txt(c, 'Day ' + G.festivalDay + ' entry — ' + (lead.you ? 'you hold the derby lead.'
       : lead.name + "'s " + lead.best + ' is the mark to beat.'), 428, 688, 13, '#9fd8cc', 'left', 700);
