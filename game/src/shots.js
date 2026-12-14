@@ -61,8 +61,9 @@ export function stageShot(n) {
       jumpT: 0.85 * 0.68,   // rising third of the leap: head up, tail still shedding water
       reeling: true, perfect: true, cadence: 72, depthM: 4.8,
     };
-    // v6 clean cover: no SURGE banner staged — the rail's tension panel
-    // carries the advice; the scene stays one big scenic moment.
+    // v6b cover: mood 'surge' stages the small SURGE pill at the line
+    // plus the one-row stamina/contract/bait chip under the trophy card;
+    // the scene stays one big scenic moment, no dashboard panels.
     G.message = '';
     G.messageT = 0;
     // frozen spray at the splash origin under the tail (~800,522 for the

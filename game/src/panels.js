@@ -2,7 +2,7 @@
 // bottom telemetry strip with the tension gauge, aim marker, line and bobber,
 // the ON THE LINE card, catch card, message banner, help and pause overlays.
 
-import { W, WATERS, SPECIES, BAITS, RARITY, RARITY_COLOR, FESTIVAL } from './data.js';
+import { W, WATERS, SPECIES, BAITS, CONTRACTS, RARITY, RARITY_COLOR, FESTIVAL } from './data.js';
 import { G, tide, clockLabel, phaseLabel, creelTotals, lineBreakN, rodStats, baitStats, derbyStandings, sonarForecast, festivalPointsFor } from './state.js';
 import { panel, txt, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
 import { fishScreenX, fishScreenY, fishPose, moodAdvice, FISH_WATER_Y } from './fight.js';
@@ -343,6 +343,31 @@ function drawFight(c, tip) {
     fx, cardY + 21, 20, PAPER, 'center', 900);
   txt(c, RARITY[sp.rarity] + ' · ' + (f.kg > G.bestKg ? 'beats best ' + G.bestKg.toFixed(2) + ' kg · ' : '')
     + '+' + pts + ' festival pts', fx, cardY + 45, 13.5, '#ffd88a', 'center', 900);
+  // v6b proof chip: ONE slim row under the trophy card — fish stamina,
+  // live contract progress and the bait on the line. The fight's depth
+  // without bringing back the sonar/weather/derby dashboard panels.
+  const ct = CONTRACTS[G.contract], prog = G.contractProgress[G.contract] || 0;
+  const ctTxt = ct.kind === 'weight' ? prog.toFixed(1) + '/' + ct.need + ' kg'
+    : ct.kind === 'count' ? prog + '/' + ct.need + ' fish' : ct.short;
+  const chipTxt = 'stamina ' + Math.round(f.stamina / f.staminaMax * 100)
+    + '% · contract ' + ctTxt + ' · bait ' + baitStats().name;
+  c.font = '900 14px "Segoe UI", system-ui, sans-serif';
+  const chipW = c.measureText(chipTxt).width + 36;
+  const chipX = Math.max(14, Math.min(PANEL_X - chipW - 14, fx - chipW / 2));
+  panel(c, chipX, cardY + 68, chipW, 29, 'rgba(10,64,72,0.92)', 'rgba(255,200,87,0.75)');
+  txt(c, chipTxt, chipX + chipW / 2, cardY + 83, 14, '#ffe9b0', 'center', 900);
+  // v6b mood pill: the telegraph AT the line, small and loud — the
+  // player reads the surge where the line meets the fish, not in a rail.
+  const moodPill = { surge: 'SURGE — ease off!', dive: 'DIVE — hold steady!',
+    shake: 'HEAD-SHAKE — keep tension!' }[f.mood];
+  if (moodPill) {
+    c.font = '900 16px "Segoe UI", system-ui, sans-serif';
+    const pillW = c.measureText(moodPill).width + 34;
+    const pillX = Math.max(14, Math.min(PANEL_X - pillW - 14, mouth.x - pillW / 2 - 105));
+    const pillY = Math.min(660, mouth.y + 40);
+    panel(c, pillX, pillY, pillW, 32, 'rgba(201,58,38,0.96)', '#ffd88a');
+    txt(c, moodPill, pillX + pillW / 2, pillY + 17, 16, '#fff3cf', 'center', 900);
+  }
 }
 
 // Splash crown, foam rings, V-wake and droplet trail, all anchored where the
