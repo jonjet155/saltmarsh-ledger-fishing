@@ -104,9 +104,9 @@ export function drawRightRail(c) {
   // Derby strip: leader vs you, gap bar — the rival you are chasing, named.
   const rows = derbyStandings(), you = rows.find((r) => r.you), lead = rows[0];
   panel(c, x, 524, width, 46, 'rgba(255,216,138,0.96)', '#8a5a1e');
-  txt(c, 'DERBY #' + you.rank, x + 12, 538, 15, '#4a2c0c', 'left', 900);
+  txt(c, 'DERBY #' + you.rank, x + 12, 538, 14, '#4a2c0c', 'left', 900);
   txt(c, you.rank === 1 ? 'you lead the festival!' : lead.name + ' leads by ' + (lead.points - you.points),
-    x + width - 12, 538, 12.5, '#6e4210', 'right', 900);
+    x + width - 12, 538, 11.5, '#6e4210', 'right', 900);
   bar(c, x + 12, 552, width - 24, 9, lead.points ? you.points / lead.points : 1, '#c96a35', 'rgba(74,44,12,0.25)');
   // Day ledger summary
   panel(c, x, 578, width, 92);
