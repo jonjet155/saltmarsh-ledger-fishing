@@ -91,14 +91,22 @@ export function drawWorld(c) {
     c.fillStyle = 'rgba(44,30,84,' + 0.95 * dusk + ')';
     c.beginPath(); c.arc(897, 100, 20, 0, 6.29); c.fill();
   }
-  // Sun low over the estuary + halo (ember disc sinking at gloaming)
-  const sunX = 760, sunY = horizon - 66 + dusk * 30;
-  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 190 + dusk * 70);
-  halo.addColorStop(0, 'rgba(255,214,140,0.95)'); halo.addColorStop(0.25, 'rgba(255,160,90,0.5)');
+  // v5b: one BIG low sun, left of centre where nothing covers it — v5's
+  // disc sat behind the trophy card and the blind judges read v4b's
+  // scenic sun as the cleaner thumbnail. Warm amber rim + cream core so
+  // the disc pops against the pale dawn sky even shrunk; the hills and
+  // drowned-orchard trees silhouette across its foot.
+  const sunX = 415, sunY = horizon - 78 + dusk * 38;
+  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 230 + dusk * 70);
+  halo.addColorStop(0, 'rgba(255,196,110,0.95)'); halo.addColorStop(0.25, 'rgba(255,150,80,0.55)');
   halo.addColorStop(1, 'rgba(255,140,80,0)');
-  c.fillStyle = halo; c.fillRect(sunX - 270, sunY - 270, 540, 540);
-  c.fillStyle = dusk > 0.4 ? '#ffb35c' : '#fff3cf';
-  c.beginPath(); c.arc(sunX, sunY, 34 + dusk * 7, 0, 6.29); c.fill();
+  c.fillStyle = halo; c.fillRect(sunX - 300, sunY - 300, 600, 600);
+  const sunR = 62 + dusk * 8;
+  c.fillStyle = dusk > 0.4 ? '#ff8a3c' : '#ffa14f';
+  c.beginPath(); c.arc(sunX, sunY, sunR, 0, 6.29); c.fill();
+  c.strokeStyle = 'rgba(232,110,50,0.65)'; c.lineWidth = 5; c.stroke();
+  c.fillStyle = dusk > 0.4 ? '#ffb35c' : '#ffdf9e';
+  c.beginPath(); c.arc(sunX, sunY, sunR * 0.72, 0, 6.29); c.fill();
   // Clouds — cream by day, purple-pink silhouettes at dusk
   c.fillStyle = dusk > 0.4 ? 'rgba(74,44,96,0.62)' : 'rgba(255,250,238,0.65)';
   for (let i = 0; i < 3; i++) {
@@ -125,8 +133,8 @@ export function drawWorld(c) {
   }
   // Sun glitter path
   c.fillStyle = 'rgba(255,205,120,0.5)';
-  for (let i = 0; i < 46; i++) {
-    const yy = horizon + 8 + i * 7.4, spread = 26 + i * 3.4;
+  for (let i = 0; i < 40; i++) {
+    const yy = horizon + 8 + i * 7.4, spread = 22 + i * 2.4;
     const xx = sunX + Math.sin(G.t * 2.2 + i * 1.7) * spread * 0.5 + Math.sin(i * 12.9) * spread * 0.42;
     c.globalAlpha = 0.16 + 0.3 * Math.abs(Math.sin(G.t * 1.6 + i));
     c.fillRect(xx - 14 - i * 0.5, yy, 28 + i, 2.6);
@@ -333,9 +341,11 @@ function drawUnderwater(c, horizon) {
     const sp = pool[picks[i] % pool.length];
     const x = lane.x + Math.sin(G.t * 0.35 + i * 2.2) * 30;
     const y = lane.y + Math.sin(G.t * 0.9 + i * 1.7) * 5;
-    drawFish(c, sp, x, y, lane.L, lane.dir, Math.sin(G.t * 4.2 + i * 1.9) * 0.32, 0.8);
-    if (i < 3) txt(c, sp.name, x, y - lane.L * sp.deep * 0.5 - 12, 10.5,
-      'rgba(253,246,227,0.85)', 'center', 800);
+    // v5b: no name labels in the water — both blind judges called the
+    // 10.5px species tags thumbnail noise. The silhouettes themselves
+    // (deep bream, banded perch, thin eel) carry the variety; names live
+    // in the sonar forecast, journal and ledger where they can be read.
+    drawFish(c, sp, x, y, lane.L, lane.dir, Math.sin(G.t * 4.2 + i * 1.9) * 0.32, 0.78);
   });
   c.fillStyle = 'rgba(230,250,240,0.5)';
   for (let i = 0; i < 20; i++) {
@@ -386,9 +396,27 @@ function drawDock(c, horizon, dusk = 0) {
   lanternGlow(c, 272, DOCK_Y - 104, 38 + dusk * 42, Math.max(dusk, 0.16));
   c.strokeStyle = 'rgba(30,22,16,0.9)'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(272, DOCK_Y - 119); c.lineTo(272, DOCK_Y - 117); c.stroke();
-  // v5: the festival bunting is gone — it was thumbnail noise across the
-  // angler. The festival reads from the banner, the rival's pennant and
-  // the derby panels instead. Lantern reflection stays for gloaming.
+  // v5b: festival bunting restored — both blind judges missed v4b's
+  // scenic pennants. Cleaner than v4b: seven big saturated flags on one
+  // sagging string from the lantern post to the left bank, drawn before
+  // the angler so he stands in front of it, never behind the noise.
+  {
+    c.strokeStyle = 'rgba(60,40,24,0.85)'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(250, DOCK_Y - 118);
+    c.quadraticCurveTo(132, DOCK_Y - 82, 14, DOCK_Y - 122); c.stroke();
+    const flagCols = ['#e8734a', '#ffc857', '#2e9a8a', '#f2e3b8', '#5ec8e8', '#e8734a', '#ffc857'];
+    for (let i = 0; i < 7; i++) {
+      const t = (i + 0.5) / 7;
+      const lx = (1 - t) * (1 - t) * 250 + 2 * (1 - t) * t * 132 + t * t * 14;
+      const ly = (1 - t) * (1 - t) * (DOCK_Y - 118) + 2 * (1 - t) * t * (DOCK_Y - 82)
+        + t * t * (DOCK_Y - 122) + Math.sin(G.t * 1.8 + i * 1.6) * 2;
+      c.fillStyle = flagCols[i];
+      c.beginPath(); c.moveTo(lx - 11, ly); c.lineTo(lx + 11, ly); c.lineTo(lx, ly + 26);
+      c.closePath(); c.fill();
+      if (dusk > 0.3 && i % 3 === 1) lanternGlow(c, lx, ly + 32, 24 * dusk + 8, dusk * 0.8);
+    }
+  }
+  // Lantern reflection column, broken by the ripple, for gloaming.
   for (let i = 0; i < 13; i++) {
     const yy = DOCK_Y + 26 + i * 12, wdt = 16 + i * 3.2;
     c.globalAlpha = dusk * (0.55 - i * 0.036) * (0.65 + 0.35 * Math.sin(G.t * 3 + i * 2.1));

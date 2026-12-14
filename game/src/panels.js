@@ -80,9 +80,8 @@ export function drawRightRail(c) {
   const mx = x + 14 + frac * (width - 28), my = 182 - td.level * 13;
   c.fillStyle = '#ffc857'; c.beginPath(); c.arc(mx, my, 6, 0, 6.29); c.fill();
   c.strokeStyle = '#2c1a0c'; c.lineWidth = 2; c.stroke();
-  txt(c, '04:00', x + 14, 198, 10.5, '#9fd8cc', 'left', 700);
-  txt(c, 'high 08:00', x + width / 2, 198, 10.5, '#9fd8cc', 'center', 700);
-  txt(c, '22:00', x + width - 14, 198, 10.5, '#9fd8cc', 'right', 700);
+  // v5b: axis micro-labels dropped — the curve + now-marker + big clock
+  // carry the tide at thumbnail size; 10.5px text only added density.
   // Season + weather strip (v5): the festival season and today's weather
   // in one readable band, with the live fish-activity meter under it.
   const wth = WEATHERS[G.weather];
@@ -135,13 +134,13 @@ function drawBaitChoice(c, x, y, width) {
   txt(c, 'BAIT CHOICE · B', x + 12, y + 14, 10.5, '#ffc857', 'left', 900);
   txt(c, bait.depth.toFixed(1) + ' m · attract ' + bait.attract.toFixed(2) + '×',
     x + width - 12, y + 14, 11.5, '#7fd4a8', 'right', 900);
-  txt(c, '● ' + bait.name, x + 12, y + 34, 16.5, PAPER, 'left', 900);
+  txt(c, '● ' + bait.name, x + 12, y + 33, 17.5, PAPER, 'left', 900);
   BAITS.forEach((b, i) => {
     if (!G.ownedBaits[i]) return;
     const cx = x + 12 + i * 56;
-    rr(c, cx, y + 44, 50, 12, 6);
+    rr(c, cx, y + 43, 50, 14, 7);   // v5b: bigger chips, readable shrunk
     c.fillStyle = i === G.bait ? '#ffc857' : 'rgba(253,246,227,0.16)'; c.fill();
-    txt(c, BAIT_SHORT[i], cx + 25, y + 50.5, 9.5, i === G.bait ? '#4a2c0c' : '#cfe8dd', 'center', 900);
+    txt(c, BAIT_SHORT[i], cx + 25, y + 50.5, 10.5, i === G.bait ? '#4a2c0c' : '#cfe8dd', 'center', 900);
   });
 }
 
@@ -164,8 +163,8 @@ function drawSonar(c, x, y, width) {
   c.stroke();
   if (lvl >= 2) { // fish marks: arches that drift with the tide
     const td = tide();
-    for (let i = 0; i < 6; i++) {
-      const mx = x + 34 + ((i * 41 + G.t * (3 + td.level * 4)) % (width - 60));
+    for (let i = 0; i < 4; i++) {   // v5b: four calm marks, not six
+      const mx = x + 34 + ((i * 58 + G.t * (3 + td.level * 4)) % (width - 60));
       const my = y + 42 + (i % 3) * 16 + Math.sin(G.t * 1.4 + i * 2) * 3;
       c.strokeStyle = i === 2 ? '#ffc857' : '#7fd4a8'; c.lineWidth = 2.6;
       c.beginPath(); c.arc(mx, my, 8, 3.5, 5.9); c.stroke();
@@ -287,7 +286,7 @@ function drawFight(c, tip) {
   // taut line rod-tip -> mouth: near-straight under load, colour warns
   const sag = Math.max(1.5, 40 - f.tension * 0.42);
   c.strokeStyle = f.tension > 88 ? '#ff6a4c' : f.tension > 66 ? '#ffc857' : 'rgba(253,246,227,0.95)';
-  c.lineWidth = f.tension > 80 ? 3 : 2.2; c.lineCap = 'round';
+  c.lineWidth = f.tension > 80 ? 3.8 : 2.6; c.lineCap = 'round';   // v5b: taut line reads shrunk
   c.beginPath(); c.moveTo(tip.x, tip.y);
   c.quadraticCurveTo((tip.x + mouth.x) / 2, (tip.y + mouth.y) / 2 + sag, mouth.x, mouth.y); c.stroke();
   // the copper spoon it took, glinting at the jaw
