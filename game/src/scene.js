@@ -315,15 +315,8 @@ function drawRivalBoat(c, horizon) {
   c.beginPath(); c.moveTo(bx - 58, by - 52); c.lineTo(bx - 34, by - 45);
   c.lineTo(bx - 58, by - 38); c.closePath(); c.fill();
   c.restore();
-  // the rival chip: name + derby rank as a nameplate over the skiff —
-  // clear of the hero fish's tail below and the scale badge above,
-  // proof of the race without a new panel
-  const label = '★ ' + rival.name + ' · DERBY #' + rival.rank;
-  c.font = '900 12.5px "Segoe UI", system-ui, sans-serif';
-  const chipW = c.measureText(label).width + 24;
-  const chipX = Math.min(PANEL_X - chipW - 8, bx - chipW / 2);
-  panel(c, chipX, by - 98, chipW, 24, 'rgba(44,26,12,0.88)', 'rgba(255,200,87,0.8)');
-  txt(c, label, chipX + chipW / 2, by - 85, 12.5, '#ffd88a', 'center', 900);
+  // v7b: no rival nameplate — the skiff alone reads cleaner at thumbnail
+  // size; derby proof lives in the banner, rail and ledger standings.
 }
 
 function drawUnderwater(c, horizon) {
