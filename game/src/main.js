@@ -4,7 +4,7 @@
 
 import { W, H, RODS, BAITS, UPGRADES, WATERS } from './data.js';
 import { G, load, save, say, waterUnlocked } from './state.js';
-import { drawWorld, drawScaleBadge } from './scene.js';
+import { drawWorld, drawScaleBadge, PANEL_X } from './scene.js';
 import {
   buttons, drawToolbar, drawRightRail, drawLineAndBobber, drawBottomHud,
   drawCatchCard, drawMessage, drawOverlays, drawFestivalBanner,
@@ -41,7 +41,7 @@ function releaseAction() {
 canvas.addEventListener('mousemove', (e) => {
   const p = toGame(e);
   if (G.screen === 'fish') {
-    G.aim.x = Math.max(345, Math.min(958, p.x));
+    G.aim.x = Math.max(345, Math.min(1040, p.x));
     G.aim.y = Math.max(392, Math.min(592, p.y));
   }
 });
@@ -72,7 +72,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'q') setDrag(G.drag - 0.08);
   else if (k === 'e') setDrag(G.drag + 0.08);
   else if (k === 'arrowleft') G.aim.x = Math.max(345, G.aim.x - 26);
-  else if (k === 'arrowright') G.aim.x = Math.min(958, G.aim.x + 26);
+  else if (k === 'arrowright') G.aim.x = Math.min(1040, G.aim.x + 26);
   else if (k === 'arrowup') G.aim.y = Math.max(392, G.aim.y - 18);
   else if (k === 'arrowdown') G.aim.y = Math.min(592, G.aim.y + 18);
 });
@@ -179,7 +179,7 @@ function render() {
   if (G.screen === 'fish') {
     drawWorld(c);
     drawFestivalBanner(c);
-    drawScaleBadge(c, 990, 64, 'right');
+    drawScaleBadge(c, PANEL_X - 14, 64, 'right');
     drawLineAndBobber(c);
     drawRightRail(c);
     drawBottomHud(c);

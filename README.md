@@ -17,14 +17,15 @@ Open `game/index.html` in a desktop browser (or serve `game/` with any static
 server). No network, no build step.
 
 1. **Pick a spot** — move the mouse over the water. Deeper water (to the right)
-   holds bigger fish; the **SONAR FORECAST** rail shows depth, fish marks,
-   temperature, current, and the best feeding window in the next six hours
-   with the water's prize species and the depth it holds at. The water's own
-   species cruise visibly under the surface in their real colours — a deep
-   bream, a banded perch and a thin eel read as different fish at a glance.
+   holds bigger fish; the **SONAR FORECAST** on the campaign map (summary in
+   the shop) shows depth, fish marks, temperature, current, and the best
+   feeding window in the next six hours with the water's prize species and
+   the depth it holds at. The water's own species cruise visibly under the
+   surface in their real colours — a deep bream, a banded perch and a thin
+   eel read as different fish at a glance; they flee the splash in a fight.
 2. **Cast** — hold click / SPACE to charge cast power, release to throw. Your
-   rod sets the range; **BAIT CHOICE** (`B`) sets lure depth and attraction,
-   both shown on the rail with the baits you own.
+   rod sets the range; **BAIT CHOICE** (`B`, panel in the shop) sets lure
+   depth and attraction, with the baits you own as chips.
 3. **Strike** — nibbles dip the bobber. When the **!** pops, click / SPACE
    inside the shrinking timing bar.
 4. **Fight by reading, not mashing** — hold to reel while the fish *rests*;
@@ -34,9 +35,10 @@ server). No network, no build step.
    in the 60–84/min sweet band to tire the fish fastest — past 92/min the
    line cooks — and watch live **fish depth** as it dives.
 5. **Work the tide** — flood and ebb outfish slack water; bright first light
-   is prime; mist and soft rain wake the fish up. The tide clock (phase,
-   clock, metres), season and weather strip are always on screen, and a
-   lantern ember glows as the evening comes on.
+   is prime; mist and soft rain wake the fish up. The slim rail keeps only
+   the tide clock, line tension and today's ledger; season, weather and
+   fish activity live on the campaign map and ledger, and a lantern ember
+   glows as the evening comes on.
 6. **Campaign** — 20 contracts across eight waters (Saltmarsh Flats, Copper
    Channel, Heron Reedbed, Drowned Orchard, Moonpool Deep, Gloaming Reach,
    Wreckwater Hollow, Starfall Estuary) unlock deeper water and pay coins.
@@ -45,14 +47,14 @@ server). No network, no build step.
    campaign. Every landed fish scores festival points (10/kg + rarity bonus
    + 25 for a new species) against five rival anglers — Mara Vane, Tomas
    Reed, Ines Kova, Bram Holt and Sella Marr — who fish on their own daily
-   pace. The derby leader fishes beside you from a skiff in the background,
-   name, rank and points overhead; the cover banner, campaign map and ledger
-   all show your points and derby rank; passing a rival is called out by
-   name, and the winner takes 1,500 coins.
-8. **Trophy moments** — a fish that beats your best gets a TROPHY CATCH card
-   on the line (weight, record, festival points if landed); the ledger keeps
-   a trophy case (heaviest catch, species recorded, festival rank), the full
-   derby standings, and a Trophy Moment Catch of the Day from today's creel.
+   pace. The derby leader fishes beside you from a skiff in the background;
+   the cover banner, campaign map, ledger and shop all show your points and
+   derby rank (full standings in the ledger, top three in the shop); passing
+   a rival is called out by name, and the winner takes 1,500 coins.
+8. **Trophy moments** — a fish that beats your best gets a trophy pill on
+   the line (weight, record, festival points if landed); the ledger keeps a
+   trophy case (heaviest catch, species recorded, festival rank), the full
+   derby standings, and an almanac Catch of the Day from today's creel.
 9. **Gear** — 16 in the shop: 6 rods, 6 baits and reel / line / sonar / boat
    upgrades, with 3 saved loadouts (Shift+click a slot to save into it).
 

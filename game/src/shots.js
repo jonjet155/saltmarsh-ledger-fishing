@@ -44,6 +44,7 @@ function richProgress() {
     { sp: 2, kg: 2.1, cm: 69, coins: 55, water: 0, when: '05:18' },
   ];
   G.drag = 0.62;
+  G.aim = { x: 820, y: 470 };   // same spot on every shot: sonar reads 7.2 m
 }
 
 export function stageShot(n) {
@@ -53,28 +54,30 @@ export function stageShot(n) {
   if (n === 1) {
     // Cover: peak fight in the Drowned Orchard — big pike leaping on a taut line.
     G.screen = 'fish'; G.water = 3; G.phase = 'fight';
-    G.aim = { x: 760, y: 470 }; G.castM = 31.5; G.lureDepth = 3.4;
+    G.aim = { x: 820, y: 470 }; G.castM = 31.5; G.lureDepth = 3.4;
     G.fight = {
       sp: 15, kg: 9.68, cm: 139, dist: 24.6, tension: 91, strain: 71,
       stamina: 38, staminaMax: 100, mood: 'surge', moodT: 2,
       jumpT: 0.85 * 0.68,   // rising third of the leap: head up, tail still shedding water
       reeling: true, perfect: true, cadence: 72, depthM: 4.8,
     };
-    G.message = 'SURGE — ease off or the 78 N line goes!';
-    G.messageT = 99;
-    // frozen spray at the splash origin under the tail (~765,522 for the
-    // ~252 px v5 hero pike), droplets arcing up the leap path, scaled with
+    // v6 clean cover: no SURGE banner staged — the rail's tension panel
+    // carries the advice; the scene stays one big scenic moment.
+    G.message = '';
+    G.messageT = 0;
+    // frozen spray at the splash origin under the tail (~800,522 for the
+    // ~300 px v6 hero pike), droplets arcing up the leap path, scaled with
     // the fish — panels.drawWake draws the crown/wake itself
     for (let i = 0; i < 44; i++) {
       const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.0;
       const reach = 40 + Math.abs(Math.sin(i * 78.233)) * 112;
       G.particles.push({
-        x: 765 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
+        x: 800 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
         vx: 0, vy: 0, life: 1.4, r: 2.4 + (i % 4) * 1.1, col: 'rgba(235,250,245,0.95)',
       });
     }
-    G.ripples.push({ x: 765, y: 524, r: 128, max: 186, life: 0.85 });
-    G.ripples.push({ x: 765, y: 524, r: 72, max: 134, life: 1 });
+    G.ripples.push({ x: 800, y: 524, r: 128, max: 186, life: 0.85 });
+    G.ripples.push({ x: 800, y: 524, r: 72, max: 134, life: 1 });
   } else if (n === 2) {
     G.screen = 'map'; G.water = 3; G.phase = 'idle';   // YOU FISH HERE: Drowned Orchard
   } else if (n === 3) {

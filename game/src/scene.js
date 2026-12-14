@@ -6,7 +6,9 @@ import { WATERS, SPECIES, SCALE_LABEL } from './data.js';
 import { G, tide, rng, derbyStandings } from './state.js';
 
 export const INK = '#0b2e33', PAPER = '#fdf6e3', COPPER = '#e08a4c', TEAL = '#14555c';
-export const PANEL_X = 1004, HORIZON = 318, DOCK_Y = 486;
+// v6: the rail narrows to a slim tide/tension/ledger column, so the
+// scenic water owns 1096 of the 1280 px — angler, hero fish and sun first.
+export const PANEL_X = 1096, HORIZON = 318, DOCK_Y = 486;
 export const ROD_TIP = { x: 308, y: 352 };
 
 export function rr(c, x, y, w, h, r = 12) {
@@ -57,9 +59,9 @@ export function chip(c, x, y, label, value, color = COPPER) {
 // the thumbnail (v4's busy edges lost the blind thumbnail comparison).
 const reedRand = rng(1234);
 const REEDS = Array.from({ length: 64 }, () => ({
-  x: reedRand() * 1000, h: 34 + reedRand() * 72, lean: reedRand() * 14 - 7, ph: reedRand() * 6.28,
+  x: reedRand() * 1090, h: 34 + reedRand() * 72, lean: reedRand() * 14 - 7, ph: reedRand() * 6.28,
 }));
-const BIRDS = Array.from({ length: 4 }, (_, i) => ({ x: i * 260 + 90, y: 96 + (i % 2) * 30, sp: 14 + i * 3, ph: i * 1.7 }));
+const BIRDS = Array.from({ length: 3 }, (_, i) => ({ x: i * 340 + 120, y: 92 + (i % 2) * 26, sp: 14 + i * 3, ph: i * 1.7 }));
 
 export function drawWorld(c) {
   const w = WATERS[G.water], td = tide(), dusk = gloaming();
@@ -96,12 +98,12 @@ export function drawWorld(c) {
   // scenic sun as the cleaner thumbnail. Warm amber rim + cream core so
   // the disc pops against the pale dawn sky even shrunk; the hills and
   // drowned-orchard trees silhouette across its foot.
-  const sunX = 415, sunY = horizon - 78 + dusk * 38;
-  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 230 + dusk * 70);
+  const sunX = 432, sunY = horizon - 84 + dusk * 38;
+  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 260 + dusk * 70);
   halo.addColorStop(0, 'rgba(255,196,110,0.95)'); halo.addColorStop(0.25, 'rgba(255,150,80,0.55)');
   halo.addColorStop(1, 'rgba(255,140,80,0)');
-  c.fillStyle = halo; c.fillRect(sunX - 300, sunY - 300, 600, 600);
-  const sunR = 62 + dusk * 8;
+  c.fillStyle = halo; c.fillRect(sunX - 320, sunY - 320, 640, 640);
+  const sunR = 76 + dusk * 8;
   c.fillStyle = dusk > 0.4 ? '#ff8a3c' : '#ffa14f';
   c.beginPath(); c.arc(sunX, sunY, sunR, 0, 6.29); c.fill();
   c.strokeStyle = 'rgba(232,110,50,0.65)'; c.lineWidth = 5; c.stroke();
@@ -123,7 +125,7 @@ export function drawWorld(c) {
   // v5: a warm dawn wash over the water lifts cover luminance with margin
   // while the hero fish and silhouettes keep their contrast against it.
   c.fillStyle = wat; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
-  c.fillStyle = 'rgba(255,214,150,0.13)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  c.fillStyle = 'rgba(255,214,150,0.18)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   if (dusk > 0.03) {
     const wg = c.createLinearGradient(0, horizon, 0, 720);
     wg.addColorStop(0, 'rgba(240,140,90,' + 0.28 * dusk + ')');
@@ -132,12 +134,12 @@ export function drawWorld(c) {
     c.fillStyle = wg; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   }
   // Sun glitter path
-  c.fillStyle = 'rgba(255,205,120,0.5)';
-  for (let i = 0; i < 40; i++) {
-    const yy = horizon + 8 + i * 7.4, spread = 22 + i * 2.4;
+  c.fillStyle = 'rgba(255,205,120,0.55)';
+  for (let i = 0; i < 46; i++) {
+    const yy = horizon + 8 + i * 7.4, spread = 26 + i * 2.8;
     const xx = sunX + Math.sin(G.t * 2.2 + i * 1.7) * spread * 0.5 + Math.sin(i * 12.9) * spread * 0.42;
-    c.globalAlpha = 0.16 + 0.3 * Math.abs(Math.sin(G.t * 1.6 + i));
-    c.fillRect(xx - 14 - i * 0.5, yy, 28 + i, 2.6);
+    c.globalAlpha = 0.2 + 0.34 * Math.abs(Math.sin(G.t * 1.6 + i));
+    c.fillRect(xx - 18 - i * 0.6, yy, 36 + i * 1.2, 3);
   }
   c.globalAlpha = 1;
   // Wavelets
@@ -189,8 +191,8 @@ function drawHills(c, w, horizon, dusk = 0) {
   if (G.water === 3) { // drowned orchard: dead trees standing in the water
     c.strokeStyle = dusk > 0.4 ? 'rgba(18,12,30,0.96)' : 'rgba(52,40,30,0.9)';
     c.lineWidth = 5.5; c.lineCap = 'round';
-    for (const tx of [400, 545, 690, 850, 945]) {
-      const th = tx === 690 ? 92 : 66;
+    for (const tx of [420, 660, 920]) {   // v6: three bare trees, not a thicket
+      const th = tx === 660 ? 92 : 66;
       c.beginPath(); c.moveTo(tx, horizon + 52); c.lineTo(tx + 6, horizon - th + 14);
       c.moveTo(tx + 4, horizon - 26); c.lineTo(tx - 36, horizon - th + 6);
       c.moveTo(tx + 5, horizon - 42); c.lineTo(tx + 42, horizon - th - 8);
@@ -257,22 +259,16 @@ function drawBirds(c, dusk = 0) {
   }
 }
 
-// v5 rival boat: the derby leader (or runner-up, if you lead) fishes the
-// same water from a skiff in the background — name, rank and points live
-// from derbyStandings(), rod out, bobber down. The race is visible, not
-// just a number in a panel.
+// Rival boat: the derby leader (or runner-up, if you lead) fishes the
+// same water from a skiff in the background, rod out, bobber down.
+// v6 cover declutter: no name pill over the scene — the full derby
+// standings live on the ledger screen; here the skiff is pure scenery.
 function drawRivalBoat(c, horizon) {
   const rows = derbyStandings();
   const rival = rows.find((r) => !r.you);
   if (!rival) return;
-  const bob = Math.sin(G.t * 1.6) * 3, bx = 918, by = horizon + 16 + bob;
-  // name pill above the boat, right-aligned clear of the trophy card
-  const label = '★ ' + rival.name.toUpperCase() + ' · #' + rival.rank + ' · '
-    + rival.points.toLocaleString() + ' pts';
-  c.font = '900 13px "Segoe UI", system-ui, sans-serif';
-  const lw = c.measureText(label).width + 26;
-  panel(c, 992 - lw, horizon - 96, lw, 27, 'rgba(44,26,12,0.92)', '#ffc857');
-  txt(c, label, 992 - lw / 2, horizon - 82, 13, '#ffd88a', 'center', 900);
+  const bob = Math.sin(G.t * 1.6) * 3, bx = 1006, by = horizon + 14 + bob;
+  c.save(); c.translate(bx, by); c.scale(0.8, 0.8); c.translate(-bx, -by);
   // hull: copper-trimmed skiff, bright enough to read against the water
   c.fillStyle = '#1d5a63';
   c.beginPath(); c.moveTo(bx - 74, by); c.lineTo(bx + 74, by);
@@ -315,6 +311,7 @@ function drawRivalBoat(c, horizon) {
   c.fillStyle = '#ffc857';
   c.beginPath(); c.moveTo(bx - 58, by - 52); c.lineTo(bx - 34, by - 45);
   c.lineTo(bx - 58, by - 38); c.closePath(); c.fill();
+  c.restore();
 }
 
 function drawUnderwater(c, horizon) {
@@ -337,7 +334,9 @@ function drawUnderwater(c, horizon) {
     { x: 882, y: 548, L: 104, dir: 1 }, { x: 548, y: 528, L: 88, dir: -1 },
     { x: 762, y: 530, L: 92, dir: 1 },
   ];
-  lanes.forEach((lane, i) => {
+  // v6: during a fight the cruising school has fled the splash — the
+  // cover keeps one hero fish, not five small ones competing with it.
+  if (G.phase !== 'fight') lanes.forEach((lane, i) => {
     const sp = pool[picks[i] % pool.length];
     const x = lane.x + Math.sin(G.t * 0.35 + i * 2.2) * 30;
     const y = lane.y + Math.sin(G.t * 0.9 + i * 1.7) * 5;
@@ -360,7 +359,9 @@ function drawUnderwater(c, horizon) {
 function drawReeds(c, horizon, scale) {
   const baseY = 716;
   for (const r of REEDS) {
-    if (scale < 1 && r.x > 330 && r.x < 950) continue;      // far bank reeds only at edges
+    if (scale < 1 && r.x > 330 && r.x < 1030) continue;     // far bank reeds only at edges
+    // v6: foreground reeds frame the edges; the middle water stays open
+    if (scale >= 1 && r.x > 300 && r.x < 980 && (r.ph * 10 | 0) % 3 !== 0) continue;
     const h = r.h * scale * (scale < 1 ? 0.55 : 1);
     const y0 = scale < 1 ? horizon + 26 : baseY;
     const sway = Math.sin(G.t * 1.5 + r.ph) * (3 + (G.weather === 2 ? 7 : 0));

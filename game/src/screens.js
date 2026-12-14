@@ -2,10 +2,10 @@
 // 8 waters and 20 contracts, the 48-species journal + day ledger, and the
 // shop with 16 gear and saved loadouts. Click targets via panels.buttons.
 
-import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, UPGRADES, RARITY, RARITY_COLOR, LOADOUT_NAMES, FESTIVAL } from './data.js';
-import { G, tide, clockLabel, waterUnlocked, creelTotals, derbyStandings, trophyCase, catchOfTheDay } from './state.js';
+import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, UPGRADES, RARITY, RARITY_COLOR, LOADOUT_NAMES, FESTIVAL, WEATHERS } from './data.js';
+import { G, tide, clockLabel, waterUnlocked, creelTotals, derbyStandings, trophyCase, catchOfTheDay, activity, sonarForecast } from './state.js';
 import { panel, txt, bar, rr, drawFish, drawScaleBadge, PAPER, COPPER } from './scene.js';
-import { addButton } from './panels.js';
+import { addButton, drawSonar, drawBaitChoice } from './panels.js';
 
 // Draw text shrunk just enough to fit maxW — dense grids never truncate a name.
 function fitTxt(c, s, x, y, maxW, base, color, align = 'center', weight = 900) {
@@ -59,13 +59,13 @@ export function drawMap(c) {
   txt(c, clockLabel() + ' · ' + td.label + ' · ' + td.metres + ' m', 1244, 92, 17, '#ffc857', 'right', 900);
   drawFestivalPanel(c);
   // estuary river path winding through all eight waters
-  const spots = WATERS.map((_, i) => [112 + i * 152, i % 2 ? 418 : 318]);
+  const spots = WATERS.map((_, i) => [112 + i * 152, i % 2 ? 392 : 302]);
   c.strokeStyle = 'rgba(94,200,232,0.5)'; c.lineWidth = 15; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(28, 368);
-  spots.forEach(([x, y], i) => c.quadraticCurveTo(x - 76, y + (i % 2 ? -50 : 50), x, y));
-  c.quadraticCurveTo(1224, 368, 1256, 368); c.stroke();
+  c.beginPath(); c.moveTo(28, 347);
+  spots.forEach(([x, y], i) => c.quadraticCurveTo(x - 76, y + (i % 2 ? -45 : 45), x, y));
+  c.quadraticCurveTo(1224, 347, 1256, 347); c.stroke();
   c.strokeStyle = 'rgba(220,245,235,0.5)'; c.lineWidth = 3; c.setLineDash([10, 12]);
-  c.beginPath(); c.moveTo(28, 368);
+  c.beginPath(); c.moveTo(28, 347);
   spots.forEach(([x, y], i) => c.quadraticCurveTo(x - 76, y + (i % 2 ? -50 : 50), x, y));
   c.stroke(); c.setLineDash([]);
   WATERS.forEach((w, i) => {
@@ -74,7 +74,7 @@ export function drawMap(c) {
     const g = c.createLinearGradient(x, y - 54, x, y + 54);
     g.addColorStop(0, open ? w.sky[0] : '#4a5e60'); g.addColorStop(0.45, open ? w.water[0] : '#3a4e50');
     g.addColorStop(1, open ? w.water[1] : '#2a3e42');
-    c.fillStyle = g; c.beginPath(); c.arc(x, y, 54, 0, 6.29); c.fill();
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, 52, 0, 6.29); c.fill();
     c.strokeStyle = here ? '#ffc857' : open ? COPPER : 'rgba(253,246,227,0.3)';
     c.lineWidth = here ? 5 : 3; c.stroke();
     // reeds + a jumping fish in each open water; lantern dot on dusk waters
@@ -92,28 +92,39 @@ export function drawMap(c) {
       txt(c, w.unlock + ' contracts', x, y + 20, 12.5, '#cfe8dd', 'center', 800);
       txt(c, '6 species', x, y + 38, 11.5, '#a8c8c0', 'center', 800);
     }
-    fitTxt(c, w.name, x, y + 72, 146, 17, open ? PAPER : '#a8c8c0');
-    txt(c, '★'.repeat(G.stars[i] || 0) + '☆'.repeat(3 - (G.stars[i] || 0)), x, y + 90, 14.5, '#ffc857', 'center', 900);
+    fitTxt(c, w.name, x, y + 68, 146, 17, open ? PAPER : '#a8c8c0');
+    txt(c, '★'.repeat(G.stars[i] || 0) + '☆'.repeat(3 - (G.stars[i] || 0)), x, y + 85, 14.5, '#ffc857', 'center', 900);
     txt(c, w.depth[0].toFixed(1) + '–' + w.depth[1].toFixed(1) + ' m · ' + w.temp.toFixed(1) + '°C',
-      x, y + 107, 11.5, '#9fd8cc', 'center', 700);
-    if (here) txt(c, '▼ YOU FISH HERE', x, y - 70, 15, '#ffc857', 'center', 900);
+      x, y + 101, 11.5, '#9fd8cc', 'center', 700);
+    if (here) txt(c, '▼ YOU FISH HERE', x, y - 66, 15, '#ffc857', 'center', 900);
     addButton(x - 72, y - 62, 144, 182, 'water:' + i);
   });
-  // contract ledger strip: all 20, done ticked, current highlighted
-  panel(c, 36, 536, 1208, 160);
+  // Bottom proof row (v6): contract ledger left, sonar forecast +
+  // season/weather right — the evidence that used to crowd the cover.
+  panel(c, 36, 506, 742, 190);
   const doneCount = G.contractsDone.filter(Boolean).length;
-  txt(c, 'CONTRACT LEDGER — ' + doneCount + '/' + CONTRACTS.length + ' done · click a water above to travel there',
-    56, 558, 13.5, '#9fd8cc', 'left', 900);
-  txt(c, 'stars: contracts + full journal per water', 1224, 558, 12, '#7fa8a0', 'right', 700);
+  txt(c, 'CONTRACT LEDGER — ' + doneCount + '/' + CONTRACTS.length + ' done · click a water to travel',
+    56, 528, 13.5, '#9fd8cc', 'left', 900);
+  txt(c, 'stars: contracts + journal', 758, 528, 11.5, '#7fa8a0', 'right', 700);
   CONTRACTS.forEach((ct, i) => {
-    const col = i % 10, row = Math.floor(i / 10);
-    const x = 52 + col * 120, y = 596 + row * 52;
+    const col = i % 5, row = Math.floor(i / 5);
+    const x = 56 + col * 146, y = 562 + row * 34;
     const done = G.contractsDone[i], current = G.contract === i;
-    if (current) { rr(c, x - 7, y - 20, 116, 46, 8); c.fillStyle = 'rgba(255,200,87,0.2)'; c.fill(); }
-    fitTxt(c, (done ? '✓ ' : current ? '▶ ' : '· ') + ct.name, x, y - 8, 110, 12,
+    if (current) { rr(c, x - 7, y - 15, 140, 32, 8); c.fillStyle = 'rgba(255,200,87,0.2)'; c.fill(); }
+    fitTxt(c, (done ? '✓ ' : current ? '▶ ' : '· ') + ct.name, x, y - 6, 134, 12.5,
       done ? '#7fd4a8' : current ? '#ffc857' : PAPER, 'left', 800);
-    fitTxt(c, ct.short + ' · ' + ct.pay + 'c', x + 13, y + 10, 98, 10.5, '#9fd8cc', 'left', 600);
+    fitTxt(c, ct.short + ' · ' + ct.pay + 'c', x + 13, y + 9, 122, 10.5, '#9fd8cc', 'left', 600);
   });
+  drawSonar(c, 794, 506, 450);
+  const wth = WEATHERS[G.weather];
+  panel(c, 794, 644, 450, 52, 'rgba(255,216,138,0.95)', '#8a5a1e');
+  txt(c, FESTIVAL.season.toUpperCase() + ' · DAY ' + G.festivalDay + '/' + FESTIVAL.days
+    + ' · ' + wth.name.toUpperCase(), 810, 660, 13, '#4a2c0c', 'left', 900);
+  txt(c, 'wind ' + wth.wind.toFixed(1) + ' kn', 1228, 660, 12, '#6e4210', 'right', 900);
+  txt(c, 'fish activity', 810, 681, 11.5, '#6e4210', 'left', 900);
+  bar(c, 896, 675, 238, 12, Math.min(1, activity() / 2),
+    activity() > 1.1 ? '#2e7a4c' : '#c96a35', 'rgba(74,44,12,0.25)');
+  txt(c, activity().toFixed(2) + '×', 1228, 681, 13, '#4a2c0c', 'right', 900);
 }
 
 export function drawJournal(c) {
@@ -159,14 +170,18 @@ export function drawJournal(c) {
   txt(c, tot.best ? 'best: ' + SPECIES[tot.best.sp].name : 'best: —', lx + 18, 300, 15, PAPER, 'left', 800);
   if (tot.best) txt(c, tot.best.kg.toFixed(2) + ' kg · ' + tot.best.cm + ' cm at ' + tot.best.when, lx + 18, 320, 13, '#9fd8cc', 'left', 700);
   c.fillStyle = 'rgba(255,200,87,0.4)'; c.fillRect(lx + 18, 336, 244, 2);
-  txt(c, 'IN THE CREEL', lx + 18, 352, 12, '#9fd8cc', 'left', 900);
+  txt(c, 'IN THE CREEL', lx + 18, 350, 12, '#9fd8cc', 'left', 900);
   G.creel.slice(0, 7).forEach((e, i) => {
-    const y = 374 + i * 23;
-    drawFish(c, SPECIES[e.sp], lx + 40, y, 52, 1, 0);
+    const y = 366 + i * 20;
+    drawFish(c, SPECIES[e.sp], lx + 40, y, 50, 1, 0);
     txt(c, SPECIES[e.sp].name, lx + 76, y, 12.5, PAPER, 'left', 800);
     txt(c, e.kg.toFixed(2) + ' kg · ' + e.coins + 'c', lx + 262, y, 12, '#ffc857', 'right', 800);
   });
-  if (!G.creel.length) txt(c, 'Empty. The tide is waiting.', lx + 18, 374, 13.5, '#9fd8cc', 'left', 600);
+  if (!G.creel.length) txt(c, 'Empty. The tide is waiting.', lx + 18, 370, 13.5, '#9fd8cc', 'left', 600);
+  // season + weather footer: the festival clock behind today's numbers
+  c.fillStyle = 'rgba(255,200,87,0.4)'; c.fillRect(lx + 18, 498, 244, 2);
+  txt(c, FESTIVAL.season + ' · Day ' + G.festivalDay + '/' + FESTIVAL.days, lx + 18, 512, 12.5, '#ffd88a', 'left', 900);
+  txt(c, WEATHERS[G.weather].name + ' · fish activity ' + activity().toFixed(2) + '×', lx + 18, 529, 11.5, '#9fd8cc', 'left', 800);
   // Bottom strip: trophy case · almanac Catch of the Day · derby standings.
   // Every number is read off the live journal / creel / festival score.
   panel(c, 36, 550, 1208, 156, 'rgba(12,64,72,0.96)', 'rgba(255,200,87,0.5)');
@@ -178,7 +193,7 @@ export function drawJournal(c) {
     fitTxt(c, t.value, 86, y + 9, 300, 16.5, PAPER, 'left');
   });
   c.fillStyle = 'rgba(255,200,87,0.35)'; c.fillRect(408, 566, 2, 124);
-  txt(c, '★ TROPHY MOMENT · CATCH OF THE DAY', 428, 572, 15, '#ffc857', 'left', 900);
+  txt(c, '★ ALMANAC · CATCH OF THE DAY', 428, 572, 15, '#ffc857', 'left', 900);
   const cod = catchOfTheDay();
   if (cod) {
     drawFish(c, SPECIES[cod.sp], 506, 624, 152, 1, Math.sin(G.t * 3) * 0.12);
@@ -206,7 +221,7 @@ export function drawShop(c) {
   txt(c, '◉ ' + G.coins.toLocaleString() + ' coins', 1244, 92, 27, '#ffc857', 'right', 900);
   txt(c, 'RODS ×6 — range & power', 36, 172, 16.5, '#9fd8cc', 'left', 900);
   RODS.forEach((rod, i) => {
-    const x = 36 + i * 148, y = 186, w = 140, h = 138;
+    const x = 36 + i * 148, y = 182, w = 140, h = 126;
     const owned = G.ownedRods[i], equipped = G.rod === i;
     panel(c, x, y, w, h, equipped ? 'rgba(44,26,12,0.95)' : 'rgba(10,49,56,0.94)',
       equipped ? '#ffc857' : 'rgba(253,246,227,0.25)');
@@ -221,57 +236,73 @@ export function drawShop(c) {
       c.fillStyle = gl; c.fillRect(x + 96, y + 14, 52, 52);
       c.fillStyle = '#ffd88a'; c.beginPath(); c.arc(x + 122, y + 40, 5, 0, 6.29); c.fill();
     }
-    fitTxt(c, rod.name, x + 11, y + 82, w - 22, 15, PAPER, 'left');
-    txt(c, 'cast ' + rod.cast + 'm · ' + rod.power.toFixed(2) + '× power', x + 11, y + 102, 11.5, '#9fd8cc', 'left', 700);
+    fitTxt(c, rod.name, x + 11, y + 78, w - 22, 15, PAPER, 'left');
+    txt(c, 'cast ' + rod.cast + 'm · ' + rod.power.toFixed(2) + '× power', x + 11, y + 97, 11.5, '#9fd8cc', 'left', 700);
     txt(c, equipped ? 'EQUIPPED' : owned ? 'click to equip' : rod.price + ' coins',
-      x + 11, y + 124, 15.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
+      x + 11, y + 116, 15.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
     addButton(x, y, w, h, 'rod:' + i);
   });
-  txt(c, 'BAITS & LURES ×6 — depth & attraction', 36, 348, 16.5, '#9fd8cc', 'left', 900);
+  txt(c, 'BAITS & LURES ×6 — depth & attraction', 36, 326, 16.5, '#9fd8cc', 'left', 900);
   BAITS.forEach((bait, i) => {
-    const x = 36 + i * 148, y = 362, w = 140, h = 124;
+    const x = 36 + i * 148, y = 340, w = 140, h = 116;
     const owned = G.ownedBaits[i], equipped = G.bait === i;
     panel(c, x, y, w, h, equipped ? 'rgba(44,26,12,0.95)' : 'rgba(10,49,56,0.94)',
       equipped ? '#ffc857' : 'rgba(253,246,227,0.25)');
-    drawBaitIcon(c, i, x + w / 2, y + 34);
-    fitTxt(c, bait.name, x + 11, y + 72, w - 22, 15, PAPER, 'left');
+    drawBaitIcon(c, i, x + w / 2, y + 32);
+    fitTxt(c, bait.name, x + 11, y + 68, w - 22, 15, PAPER, 'left');
     fitTxt(c, bait.depth.toFixed(1) + 'm deep · attract ' + bait.attract.toFixed(2) + '×',
-      x + 11, y + 90, w - 22, 11.5, '#9fd8cc', 'left', 700);
+      x + 11, y + 86, w - 22, 11.5, '#9fd8cc', 'left', 700);
     txt(c, equipped ? 'EQUIPPED' : owned ? 'click to equip' : bait.price + ' coins',
-      x + 11, y + 110, 15.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
+      x + 11, y + 105, 15.5, equipped ? '#ffc857' : owned ? '#7fd4a8' : '#ffc857', 'left', 900);
     addButton(x, y, w, h, 'bait:' + i);
   });
   // upgrades column
   const ux = 936;
   txt(c, 'UPGRADES ×4', ux, 172, 16.5, '#9fd8cc', 'left', 900);
   UPGRADES.forEach((up, i) => {
-    const y = 186 + i * 78, lvl = G.upgrades[up.key];
-    panel(c, ux, y, 308, 68);
-    txt(c, up.name + ' — ' + up.levels[lvl], ux + 14, y + 20, 16, PAPER, 'left', 900);
-    txt(c, up.effect[lvl], ux + 14, y + 42, 12.5, '#7fd4a8', 'left', 800);
+    const y = 182 + i * 70, lvl = G.upgrades[up.key];
+    panel(c, ux, y, 308, 62);
+    txt(c, up.name + ' — ' + up.levels[lvl], ux + 14, y + 18, 16, PAPER, 'left', 900);
+    txt(c, up.effect[lvl], ux + 14, y + 38, 12.5, '#7fd4a8', 'left', 800);
     for (let p = 0; p < 4; p++) {
       c.fillStyle = p <= lvl ? '#ffc857' : 'rgba(253,246,227,0.2)';
-      c.beginPath(); c.arc(ux + 20 + p * 20, y + 60, 6, 0, 6.29); c.fill();
+      c.beginPath(); c.arc(ux + 20 + p * 20, y + 54, 5.5, 0, 6.29); c.fill();
     }
-    txt(c, lvl >= 3 ? 'MAX' : '▲ ' + up.prices[lvl + 1] + 'c', ux + 294, y + 38, 19,
+    txt(c, lvl >= 3 ? 'MAX' : '▲ ' + up.prices[lvl + 1] + 'c', ux + 294, y + 34, 19,
       lvl >= 3 ? '#7fd4a8' : '#ffc857', 'right', 900);
     addButton(ux, y, 308, 68, 'upgrade:' + up.key);
   });
-  // saved loadouts
-  panel(c, 36, 502, 1208, 194, 'rgba(10,49,56,0.94)', COPPER);
-  txt(c, 'SAVED LOADOUTS — click to apply · Shift+click saves current rod + bait into the slot', 56, 526, 14, '#9fd8cc', 'left', 900);
+  // Proof strip (v6): sonar forecast summary, the live bait choice with
+  // owned chips, and the derby top three under the festival season.
+  panel(c, 36, 466, 1208, 64, 'rgba(8,52,62,0.92)', 'rgba(94,200,232,0.55)');
+  const fc = sonarForecast(), wthS = WEATHERS[G.weather];
+  txt(c, 'SONAR FORECAST · ' + WATERS[G.water].name.toUpperCase(), 56, 482, 11, '#5ec8e8', 'left', 900);
+  txt(c, 'Best ' + fc.window + ' · ' + fc.name + ' at ' + fc.depth + ' m', 56, 502, 15, '#ffd88a', 'left', 900);
+  txt(c, 'temp ' + WATERS[G.water].temp.toFixed(1) + '°C · current '
+    + WATERS[G.water].current.toFixed(1) + ' kn · activity ' + activity().toFixed(2) + '×',
+    56, 520, 11.5, '#cfe8dd', 'left', 800);
+  drawBaitChoice(c, 486, 468, 340);
   const shopRows = derbyStandings(), shopYou = shopRows.find((r) => r.you);
-  txt(c, '★ DERBY #' + shopYou.rank + ' · ' + G.festivalPoints.toLocaleString() + ' pts', 1224, 526, 15, '#ffc857', 'right', 900);
+  txt(c, 'DERBY STANDINGS — ' + FESTIVAL.name.toUpperCase(), 852, 482, 11, '#ffc857', 'left', 900);
+  txt(c, shopRows.slice(0, 3).map((r) => r.rank + '. ' + r.name + ' '
+    + r.points.toLocaleString()).join('   '), 852, 502, 14.5, PAPER, 'left', 900);
+  txt(c, FESTIVAL.season + ' · Day ' + G.festivalDay + '/' + FESTIVAL.days
+    + ' · ' + wthS.name + ' · winner ' + FESTIVAL.winnerPrize.toLocaleString() + 'c',
+    852, 520, 11.5, '#9fd8cc', 'left', 800);
+  // saved loadouts
+  panel(c, 36, 540, 1208, 156, 'rgba(10,49,56,0.94)', COPPER);
+  txt(c, 'SAVED LOADOUTS — click to apply · Shift+click saves current rod + bait into the slot', 56, 560, 14, '#9fd8cc', 'left', 900);
+  txt(c, '★ DERBY #' + shopYou.rank + ' · ' + G.festivalPoints.toLocaleString() + ' pts', 1224, 560, 15, '#ffc857', 'right', 900);
   LOADOUT_NAMES.forEach((name, i) => {
-    const x = 56 + i * 398, y = 542, lo = G.loadouts[i];
+    const x = 56 + i * 398, y = 576, lo = G.loadouts[i];
     const active = G.rod === lo.rod && G.bait === lo.bait;
-    panel(c, x, y, 378, 128, active ? 'rgba(44,26,12,0.95)' : 'rgba(7,39,43,0.9)',
+    panel(c, x, y, 378, 104, active ? 'rgba(44,26,12,0.95)' : 'rgba(7,39,43,0.9)',
       active ? '#ffc857' : 'rgba(253,246,227,0.3)');
-    txt(c, (i + 1) + ' · ' + name, x + 18, y + 30, 22, PAPER, 'left', 900);
-    fitTxt(c, RODS[lo.rod].name + '  +  ' + BAITS[lo.bait].name, x + 18, y + 64, 342, 16.5, '#f2d8a8', 'left', 800);
+    txt(c, (i + 1) + ' · ' + name, x + 18, y + 27, 21, PAPER, 'left', 900);
+    fitTxt(c, RODS[lo.rod].name + '  +  ' + BAITS[lo.bait].name, x + 18, y + 57, 342, 16, '#f2d8a8', 'left', 800);
     txt(c, 'cast ' + RODS[lo.rod].cast + ' m · lure ' + BAITS[lo.bait].depth.toFixed(1) + ' m' +
-      (active ? ' · ACTIVE' : ''), x + 18, y + 94, 13, active ? '#ffc857' : '#9fd8cc', 'left', 800);
-    addButton(x, y, 378, 128, 'loadout:' + i);
+      (active ? ' · ACTIVE' : ''), x + 18, y + 83, 13, active ? '#ffc857' : '#9fd8cc', 'left', 800);
+    addButton(x, y, 378, 104, 'loadout:' + i);
   });
 }
 

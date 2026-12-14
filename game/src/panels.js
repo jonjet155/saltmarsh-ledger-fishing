@@ -2,9 +2,9 @@
 // bottom telemetry strip with the tension gauge, aim marker, line and bobber,
 // the ON THE LINE card, catch card, message banner, help and pause overlays.
 
-import { W, WATERS, SPECIES, CONTRACTS, RODS, BAITS, RARITY, RARITY_COLOR, WEATHERS, FESTIVAL } from './data.js';
-import { G, tide, clockLabel, phaseLabel, activity, creelTotals, lineBreakN, rodStats, baitStats, derbyStandings, sonarForecast, festivalPointsFor } from './state.js';
-import { panel, txt, bar, chip, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
+import { W, WATERS, SPECIES, BAITS, RARITY, RARITY_COLOR, FESTIVAL } from './data.js';
+import { G, tide, clockLabel, phaseLabel, creelTotals, lineBreakN, rodStats, baitStats, derbyStandings, sonarForecast, festivalPointsFor } from './state.js';
+import { panel, txt, rr, drawFish, PANEL_X, ROD_TIP, PAPER, COPPER } from './scene.js';
 import { fishScreenX, fishScreenY, fishPose, moodAdvice, FISH_WATER_Y } from './fight.js';
 
 export const buttons = [];   // {x,y,w,h,id} rebuilt every frame for mouse hit-testing
@@ -44,111 +44,141 @@ export function drawFestivalBanner(c) {
   const rows = derbyStandings(), you = rows.find((r) => r.you), lead = rows[0];
   const g = c.createLinearGradient(14, 64, 14, 114);
   g.addColorStop(0, '#ffd88a'); g.addColorStop(1, '#f0a84c');
-  rr(c, 14, 64, 516, 50, 14); c.fillStyle = g; c.fill();
+  rr(c, 14, 64, 492, 46, 14); c.fillStyle = g; c.fill();
   c.strokeStyle = '#8a5a1e'; c.lineWidth = 2; c.stroke();
   txt(c, '★ ' + FESTIVAL.name + ' · DAY ' + G.festivalDay + '/' + FESTIVAL.days,
-    30, 82, 21, '#4a2c0c', 'left', 900);
-  txt(c, FESTIVAL.season, 514, 82, 13.5, '#6e4210', 'right', 900);
+    30, 80, 20, '#4a2c0c', 'left', 900);
+  txt(c, FESTIVAL.season, 490, 80, 13, '#6e4210', 'right', 900);
   txt(c, G.festivalPoints.toLocaleString() + ' pts · DERBY #' + you.rank
     + (you.rank === 1 ? ' · you lead!' : ' · ' + lead.name + ' leads by ' + (lead.points - you.points)),
-    30, 103, 14.5, '#6e4210', 'left', 900);
+    30, 99, 14, '#6e4210', 'left', 900);
+}
+
+// v6 slim rail: tide, tension and the day ledger only — big numbers,
+// generous gaps. Sonar forecast, bait choice, weather/season, contracts
+// and derby standings moved to the campaign/ledger/shop screens, where
+// they have room to be read. The cover is a scene, not a dashboard.
+function wrapTxt(c, s, x, y, maxW, size, color, lh = 17) {
+  c.font = '900 ' + size + 'px "Segoe UI", system-ui, sans-serif';
+  let line = '', yy = y;
+  for (const word of s.split(' ')) {
+    if (line && c.measureText(line + ' ' + word).width > maxW) {
+      txt(c, line, x, yy, size, color, 'left', 900); yy += lh; line = word;
+    } else line = line ? line + ' ' + word : word;
+  }
+  if (line) txt(c, line, x, yy, size, color, 'left', 900);
+  return yy;
 }
 
 export function drawRightRail(c) {
-  const w = WATERS[G.water], td = tide(), tot = creelTotals();
+  const w = WATERS[G.water], td = tide(), tot = creelTotals(), f = G.fight;
   const rail = c.createLinearGradient(PANEL_X, 57, PANEL_X, 720);
-  rail.addColorStop(0, '#1a6a72'); rail.addColorStop(1, '#0f4750');
+  rail.addColorStop(0, '#2e8a92'); rail.addColorStop(1, '#175f6b');
   c.fillStyle = rail; c.fillRect(PANEL_X, 57, W - PANEL_X, 663);
   c.fillStyle = COPPER; c.fillRect(PANEL_X, 57, 3, 663);
-  const x = PANEL_X + 18, width = W - PANEL_X - 36;
-  txt(c, w.name.toUpperCase(), x, 80, 19, PAPER, 'left', 900);
-  txt(c, w.sub, x, 100, 12.5, '#9fd8cc', 'left', 600);
+  const x = PANEL_X + 16, width = W - PANEL_X - 32;
+  const nameParts = w.name.toUpperCase().split(' ');
+  txt(c, nameParts[0], x, 82, 20, PAPER, 'left', 900);
+  txt(c, nameParts.slice(1).join(' '), x, 105, 20, PAPER, 'left', 900);
+  txt(c, w.sub.split(/[·,]/)[0].trim(), x, 126, 11.5, '#bfe8dc', 'left', 700);
   // Tide clock: big clock + phase + metres over a sine curve with a now-marker
-  panel(c, x, 110, width, 94);
-  txt(c, 'TIDE CLOCK', x + 12, 125, 11, '#9fd8cc', 'left', 900);
-  txt(c, td.label.toUpperCase(), x + width - 12, 125, 13.5, '#ffc857', 'right', 900);
-  txt(c, clockLabel(), x + 12, 150, 27, PAPER, 'left', 900);
-  txt(c, phaseLabel().toUpperCase() + ' · ' + td.metres + ' m', x + width - 12, 150, 15, '#5ec8e8', 'right', 900);
+  panel(c, x, 140, width, 112, 'rgba(10,64,72,0.55)', 'rgba(253,246,227,0.4)');
+  txt(c, 'TIDE CLOCK', x + 12, 156, 11, '#9fd8cc', 'left', 900);
+  txt(c, clockLabel(), x + 12, 182, 30, PAPER, 'left', 900);
+  txt(c, td.label.toUpperCase(), x + 12, 206, 12.5, '#ffc857', 'left', 900);
+  txt(c, td.metres + ' m', x + width - 12, 206, 14, '#5ec8e8', 'right', 900);
   c.strokeStyle = '#5ec8e8'; c.lineWidth = 2.6; c.beginPath();
   for (let i = 0; i <= 48; i++) {
     const h = 4 + i * 0.375, lvl = Math.sin(((h - 5) / 12.4) * Math.PI * 2);
-    const px = x + 14 + i * (width - 28) / 48, py = 182 - lvl * 13;
+    const px = x + 14 + i * (width - 28) / 48, py = 234 - lvl * 11;
     i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
   }
   c.stroke();
   const nowH = G.dayMinutes / 60, frac = Math.min(1, Math.max(0, (nowH - 4) / 18));
-  const mx = x + 14 + frac * (width - 28), my = 182 - td.level * 13;
+  const mx = x + 14 + frac * (width - 28), my = 234 - td.level * 11;
   c.fillStyle = '#ffc857'; c.beginPath(); c.arc(mx, my, 6, 0, 6.29); c.fill();
   c.strokeStyle = '#2c1a0c'; c.lineWidth = 2; c.stroke();
-  // v5b: axis micro-labels dropped — the curve + now-marker + big clock
-  // carry the tide at thumbnail size; 10.5px text only added density.
-  // Season + weather strip (v5): the festival season and today's weather
-  // in one readable band, with the live fish-activity meter under it.
-  const wth = WEATHERS[G.weather];
-  panel(c, x, 212, width, 38, 'rgba(255,216,138,0.95)', '#8a5a1e');
-  txt(c, 'WEATHER · ' + wth.name, x + 12, 224, 12.5, '#4a2c0c', 'left', 900);
-  txt(c, 'wind ' + wth.wind.toFixed(1) + ' kn', x + width - 12, 224, 11.5, '#6e4210', 'right', 900);
-  txt(c, 'fish activity', x + 12, 241, 10.5, '#6e4210', 'left', 900);
-  bar(c, x + 92, 235, width - 150, 11, Math.min(1, activity() / 2),
-    activity() > 1.1 ? '#2e7a4c' : '#c96a35', 'rgba(74,44,12,0.25)');
-  txt(c, activity().toFixed(2) + '×', x + width - 12, 241, 12, '#4a2c0c', 'right', 900);
-  drawSonar(c, x, 258, width);
-  drawBaitChoice(c, x, 396, width);
-  // Contract card
-  const ct = CONTRACTS[G.contract];
-  panel(c, x, 464, width, 74, 'rgba(96,54,20,0.88)', 'rgba(255,200,87,0.65)');
-  txt(c, 'CONTRACT ' + (G.contract + 1) + '/' + CONTRACTS.length, x + 12, 478, 11, '#ffc857', 'left', 900);
-  txt(c, ct.kind === 'species' ? WATERS[ct.water].name
-    : G.contractProgress[G.contract] + ' / ' + ct.need + (ct.kind === 'weight' ? ' kg' : ' fish'),
-    x + width - 12, 478, 12.5, '#f2d8a8', 'right', 900);
-  txt(c, ct.name, x + 12, 498, 20, PAPER, 'left', 900);
-  txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 518, 13.5, '#f2d8a8', 'left', 700);
-  const prog = ct.kind === 'species' ? (G.contractsDone[G.contract] ? 1 : 0)
-    : Math.min(1, G.contractProgress[G.contract] / ct.need);
-  bar(c, x + 12, 528, width - 24, 8, prog, '#ffc857');
-  // Derby strip: leader vs you, gap bar — the rival you are chasing, named.
-  const rows = derbyStandings(), you = rows.find((r) => r.you), lead = rows[0];
-  panel(c, x, 546, width, 42, 'rgba(255,216,138,0.96)', '#8a5a1e');
-  txt(c, 'DERBY #' + you.rank, x + 12, 559, 14, '#4a2c0c', 'left', 900);
-  txt(c, you.rank === 1 ? 'you lead the festival!' : lead.name + ' leads by ' + (lead.points - you.points),
-    x + width - 12, 559, 11.5, '#6e4210', 'right', 900);
-  bar(c, x + 12, 572, width - 24, 9, lead.points ? you.points / lead.points : 1, '#c96a35', 'rgba(74,44,12,0.25)');
+  // Line tension: the fight in one big number + zoned gauge + advice,
+  // with depth/cadence/distance as quiet rows underneath.
+  panel(c, x, 268, width, 196, 'rgba(10,64,72,0.55)', 'rgba(253,246,227,0.4)');
+  txt(c, 'TENSION', x + 12, 284, 11, '#9fd8cc', 'left', 900);
+  txt(c, 'breaks ' + lineBreakN() + ' N', x + width - 12, 284, 11, '#f2d8a8', 'right', 900);
+  if (f) {
+    txt(c, Math.round(f.strain) + ' N', x + 12, 314, 36,
+      f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
+    const gx = x + 12, gy = 336, gw = width - 24, gh = 16;
+    rr(c, gx, gy, gw, gh, 8); c.fillStyle = 'rgba(253,246,227,0.18)'; c.fill();
+    c.fillStyle = '#3fae7a'; rr(c, gx + 2, gy + 2, gw * 0.58, gh - 4, 6); c.fill();
+    c.fillStyle = '#e0a84c'; c.fillRect(gx + gw * 0.6, gy + 2, gw * 0.24, gh - 4);
+    c.fillStyle = '#d8432e'; rr(c, gx + gw * 0.86, gy + 2, gw * 0.13, gh - 4, 6); c.fill();
+    const nx = gx + Math.min(1, f.tension / 110) * gw;
+    c.fillStyle = '#fff3cf'; c.strokeStyle = '#2c1a0c'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(nx, gy - 4); c.lineTo(nx - 7, gy - 15); c.lineTo(nx + 7, gy - 15);
+    c.closePath(); c.fill(); c.stroke();
+    wrapTxt(c, moodAdvice(), x + 12, 368, width - 24, 13.5,
+      f.tension > 88 ? '#ff8a6a' : '#ffc857', 17);
+    const cad = Math.round(f.cadence || 0);
+    const rows = [
+      ['FISH DEPTH', (f.depthM || G.lureDepth).toFixed(1) + ' m'],
+      ['CADENCE', cad + '/min' + (cad >= 60 && cad <= 84 ? ' ✓' : '')],
+      ['DISTANCE', f.dist.toFixed(1) + ' m'],
+      ['DRAG Q/E', Math.round(G.drag * 100) + '%'],
+    ];
+    rows.forEach(([label, value], i) => {
+      const ry = 404 + i * 16;
+      txt(c, label, x + 12, ry, 10.5, '#9fd8cc', 'left', 900);
+      txt(c, value, x + width - 12, ry, 13, PAPER, 'right', 900);
+    });
+  } else {
+    txt(c, 'ready', x + 12, 314, 30, '#7fd4a8', 'left', 900);
+    txt(c, 'line breaks ' + lineBreakN() + ' N', x + 12, 346, 13, '#f2d8a8', 'left', 800);
+    txt(c, 'drag ' + Math.round(G.drag * 100) + '% · Q/E', x + 12, 368, 13, PAPER, 'left', 800);
+    txt(c, rodStats().name, x + 12, 396, 13, COPPER, 'left', 900);
+    txt(c, baitStats().name + ' · ' + baitStats().depth.toFixed(1) + ' m', x + 12, 416, 13, PAPER, 'left', 800);
+    txt(c, 'B bait · R rod', x + 12, 444, 11.5, '#9fd8cc', 'left', 700);
+  }
   // Day ledger summary — catch counted, weighed, priced
-  panel(c, x, 596, width, 72);
-  txt(c, "TODAY'S LEDGER", x + 12, 609, 11, '#9fd8cc', 'left', 900);
-  txt(c, tot.count + ' fish · ' + tot.kg.toFixed(2) + ' kg', x + 12, 631, 19, PAPER, 'left', 900);
-  txt(c, tot.coins + ' coins' + (tot.best
-    ? ' · best ' + SPECIES[tot.best.sp].name + ' ' + tot.best.kg.toFixed(2) + ' kg' : ''),
-    x + 12, 653, 12, '#ffc857', 'left', 800);
-  txt(c, rodStats().name + ' · drag ' + Math.round(G.drag * 100) + '%', x, 684, 12.5, COPPER, 'left', 800);
-  txt(c, 'B bait · R rod · Q/E drag · M map', x, 703, 11.5, '#7fa8a0', 'left', 600);
+  panel(c, x, 480, width, 132, 'rgba(96,54,20,0.72)', 'rgba(255,200,87,0.6)');
+  txt(c, "TODAY'S LEDGER", x + 12, 498, 11, '#ffc857', 'left', 900);
+  txt(c, tot.count + ' fish', x + 12, 526, 27, PAPER, 'left', 900);
+  txt(c, tot.kg.toFixed(2) + ' kg', x + 12, 552, 18, '#f2d8a8', 'left', 900);
+  txt(c, tot.coins + ' coins', x + 12, 574, 16, '#ffc857', 'left', 900);
+  if (tot.best) wrapTxt(c, 'best ' + SPECIES[tot.best.sp].name + ' '
+    + tot.best.kg.toFixed(2) + ' kg', x + 12, 592, width - 24, 11.5, '#cfe8dd', 14);
+  txt(c, rodStats().name, x, 640, 12, COPPER, 'left', 800);
+  txt(c, 'drag ' + Math.round(G.drag * 100) + '% · B bait · R rod', x, 660, 11, '#bfe8dc', 'left', 700);
+  txt(c, '2 map · 3 ledger · 4 shop', x, 680, 11, '#bfe8dc', 'left', 700);
 }
 
-// BAIT CHOICE (v5): the active bait big, its real effect (lure depth +
+// BAIT CHOICE: the active bait big, its real effect (lure depth +
 // attraction multiplier, both wired into bite timing and species rolls),
 // and the owned alternatives as chips — B cycles through them.
+// v6: shown on the shop screen, not the cover rail.
 const BAIT_SHORT = ['Worm', 'Spoon', 'Popper', 'Jig', 'Moth', 'Shad'];
-function drawBaitChoice(c, x, y, width) {
+export function drawBaitChoice(c, x, y, width) {
   const bait = baitStats();
   panel(c, x, y, width, 60, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.65)');
   txt(c, 'BAIT CHOICE · B', x + 12, y + 14, 10.5, '#ffc857', 'left', 900);
   txt(c, bait.depth.toFixed(1) + ' m · attract ' + bait.attract.toFixed(2) + '×',
     x + width - 12, y + 14, 11.5, '#7fd4a8', 'right', 900);
   txt(c, '● ' + bait.name, x + 12, y + 33, 17.5, PAPER, 'left', 900);
-  BAITS.forEach((b, i) => {
-    if (!G.ownedBaits[i]) return;
-    const cx = x + 12 + i * 56;
-    rr(c, cx, y + 43, 50, 14, 7);   // v5b: bigger chips, readable shrunk
+  const owned = BAITS.map((b, i) => i).filter((i) => G.ownedBaits[i]);
+  const chipW = Math.min(72, (width - 24) / Math.max(1, owned.length) - 6);
+  owned.forEach((i, k) => {
+    const cx = x + 12 + k * (chipW + 6);
+    rr(c, cx, y + 42, chipW, 15, 7);
     c.fillStyle = i === G.bait ? '#ffc857' : 'rgba(253,246,227,0.16)'; c.fill();
-    txt(c, BAIT_SHORT[i], cx + 25, y + 50.5, 10.5, i === G.bait ? '#4a2c0c' : '#cfe8dd', 'center', 900);
+    txt(c, BAIT_SHORT[i], cx + chipW / 2, y + 50, 11, i === G.bait ? '#4a2c0c' : '#cfe8dd', 'center', 900);
   });
 }
 
-function drawSonar(c, x, y, width) {
+// SONAR FORECAST panel — v6 lives on the campaign map (and a summary
+// strip in the shop), not on the cover rail.
+export function drawSonar(c, x, y, width) {
   const w = WATERS[G.water], lvl = G.upgrades.sonar;
   panel(c, x, y, width, 130, 'rgba(8,52,62,0.92)', 'rgba(94,200,232,0.55)');
-  txt(c, 'SONAR FORECAST', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
-  const depthHere = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
+  txt(c, 'SONAR FORECAST · ' + w.name.toUpperCase(), x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
+  const depthHere = (w.depth[0] + Math.min(1, Math.max(0, (G.aim.x - 330) / 700)) * (w.depth[1] - w.depth[0])).toFixed(1);
   txt(c, lvl >= 1 ? depthHere + ' m' : '— m', x + width - 12, y + 18, 21, PAPER, 'right', 900);
   // cone + bottom profile
   c.strokeStyle = 'rgba(94,200,232,0.35)'; c.lineWidth = 1.6;
@@ -245,7 +275,7 @@ function drawAim(c) {
   c.beginPath(); c.ellipse(x, y, 15, 5.5, 0, 0, 6.29); c.stroke();
   c.beginPath(); c.moveTo(x, y - 30); c.lineTo(x, y - 15); c.moveTo(x, y + 15); c.lineTo(x, y + 30); c.stroke();
   const w = WATERS[G.water];
-  const depth = (w.depth[0] + (x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
+  const depth = (w.depth[0] + Math.min(1, Math.max(0, (x - 330) / 700)) * (w.depth[1] - w.depth[0])).toFixed(1);
   panel(c, x - 86, y - 76, 172, 38, 'rgba(7,39,43,0.85)');
   txt(c, 'spot depth ' + depth + ' m', x, y - 57, 14, PAPER, 'center', 900);
 }
@@ -254,12 +284,12 @@ function drawFight(c, tip) {
   const f = G.fight, sp = SPECIES[f.sp];
   const fx = fishScreenX(), fy = fishScreenY(), pose = fishPose();
   const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * 0.5;
-  // hero fish, scaled up so it owns the thumbnail: v5 the 139 cm cover
-  // pike draws ~252 px long beside the angler, still on its leap arc —
-  // bigger and cleaner than v4, which lost the thumbnail comparison.
-  // L is capped so a giant sturgeon cannot swallow the right rail.
+  // hero fish, scaled up so it owns the thumbnail: v6 the 139 cm cover
+  // pike draws ~300 px long beside the angler on its leap arc, in the
+  // wider scenic water the slim rail freed up. L is capped so a giant
+  // sturgeon cannot swallow the right rail.
   const spF = 0.7 + sp.len * 0.27;
-  const L = Math.min(355, (100 + f.kg * 4.4) * 1.52 * spF), L0 = L / spF, hgt = L * sp.deep;
+  const L = Math.min(405, (100 + f.kg * 4.4) * 1.8 * spF), L0 = L / spF, hgt = L * sp.deep;
   const heroS = L / 165;   // splash/spoon scale, tracks the hero fish
   const waterY = FISH_WATER_Y + 10;
   const rot = pose.jumping ? pose.rot : Math.sin(G.t * 3.1) * 0.05;
@@ -304,17 +334,15 @@ function drawFight(c, tip) {
     c.strokeStyle = 'rgba(235,250,245,0.8)'; c.lineWidth = 2.6;
     c.beginPath(); c.ellipse(mouth.x + 8, waterY, 30, 6.5, 0, 3.3, 6.1); c.stroke();
   }
-  // TROPHY MOMENT card (v5), clear of the leap: what is on the line, what
-  // it beats, and what it pays in festival points if landed — all live.
-  const cardY = Math.min(fy, waterY) - 198;
+  // TROPHY CATCH pill (v6 slim): one dark band clear of the leap and
+  // the sun — species, weight, what it beats, festival points if landed.
+  const cardY = Math.max(122, Math.min(fy, waterY) - 168);
   const pts = festivalPointsFor(f.kg, sp.rarity, !G.journal[f.sp]);
-  panel(c, fx - 152, cardY, 304, 92, 'rgba(44,26,12,0.94)', '#ffc857');
-  txt(c, '★ TROPHY CATCH — ON THE LINE', fx, cardY + 19, 12.5, '#ffc857', 'center', 900);
-  txt(c, sp.name, fx, cardY + 46, 25, PAPER, 'center', 900);
-  txt(c, '≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm · ' + RARITY[sp.rarity], fx, cardY + 68, 14.5,
-    RARITY_COLOR[sp.rarity], 'center', 800);
-  txt(c, (f.kg > G.bestKg ? 'beats best ' + G.bestKg.toFixed(2) + ' kg · ' : '')
-    + '+' + pts + ' festival pts', fx, cardY + 84, 12.5, '#ffd88a', 'center', 900);
+  panel(c, fx - 190, cardY, 380, 62, 'rgba(44,26,12,0.92)', '#ffc857');
+  txt(c, '★ ' + sp.name + '  ≈ ' + f.kg.toFixed(2) + ' kg · ' + f.cm + ' cm',
+    fx, cardY + 21, 20, PAPER, 'center', 900);
+  txt(c, RARITY[sp.rarity] + ' · ' + (f.kg > G.bestKg ? 'beats best ' + G.bestKg.toFixed(2) + ' kg · ' : '')
+    + '+' + pts + ' festival pts', fx, cardY + 45, 13.5, '#ffd88a', 'center', 900);
 }
 
 // Splash crown, foam rings, V-wake and droplet trail, all anchored where the
@@ -369,72 +397,23 @@ function drawWake(c, fx, tail, waterY, pose, L) {
   }
 }
 
-// One big fight metric: label, thumbnail-sized value, sub-line, optional meter.
-function bigChip(c, x, label, value, sub, color, meter) {
-  panel(c, x, 630, 140, 68, 'rgba(16,84,92,0.95)', 'rgba(253,246,227,0.35)');
-  txt(c, label, x + 11, 644, 11, '#9fd8cc', 'left', 900);
-  txt(c, value, x + 11, 668, 25, color, 'left', 900);
-  txt(c, sub, x + 11, 690, 11.5, '#cfe8dd', 'left', 800);
-  if (meter !== undefined) bar(c, x + 76, 638, 54, 7, meter, color);
-}
-
+// v6: no bottom dashboard. During a fight the slim rail carries tension
+// + telemetry and the water runs to the bottom edge (splash, reflection,
+// reeds). Between fights one quiet hint pill sits bottom-left.
 export function drawBottomHud(c) {
-  panel(c, 14, 622, 976, 86, 'rgba(10,64,72,0.94)');
-  const f = G.fight;
-  if (f) {
-    const td = tide(), w = WATERS[G.water];
-    const spotDepth = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
-    const cad = Math.round(f.cadence || 0);
-    const cadState = cad > 92 ? 'HOT! ease off' : cad >= 60 && cad <= 84 ? 'IN BAND ✓ sweet'
-      : cad > 84 ? 'near hot' : 'build to 60–84';
-    // TENSION: giant newtons + zoned gauge + the read-the-fish advice
-    txt(c, 'LINE TENSION · breaks ' + lineBreakN() + ' N · drag ' + Math.round(G.drag * 100) + '%',
-      30, 638, 11, '#9fd8cc', 'left', 900);
-    txt(c, Math.round(f.strain) + ' N', 30, 668, 33,
-      f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
-    const gx = 132, gy = 656, gw = 232, gh = 20;
-    rr(c, gx, gy, gw, gh, 10); c.fillStyle = 'rgba(253,246,227,0.16)'; c.fill();
-    c.fillStyle = '#3fae7a'; rr(c, gx + 2, gy + 2, gw * 0.58, gh - 4, 8); c.fill();
-    c.fillStyle = '#e0a84c'; c.fillRect(gx + gw * 0.6, gy + 2, gw * 0.24, gh - 4);
-    c.fillStyle = '#d8432e'; rr(c, gx + gw * 0.86, gy + 2, gw * 0.13, gh - 4, 8); c.fill();
-    const nx = gx + Math.min(1, f.tension / 110) * gw;
-    c.fillStyle = '#fff3cf'; c.strokeStyle = '#2c1a0c'; c.lineWidth = 2.4;
-    c.beginPath(); c.moveTo(nx, gy - 5); c.lineTo(nx - 8, gy - 17); c.lineTo(nx + 8, gy - 17); c.closePath();
-    c.fill(); c.stroke();
-    txt(c, moodAdvice(), 30, 696, 14.5, f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
-    // TIDE (phase + clock) · DEPTH · CADENCE · DISTANCE — all thumbnail-big
-    bigChip(c, 382, 'TIDE · ' + phaseLabel().toUpperCase(), clockLabel(),
-      td.label + ' · ' + td.metres + ' m', '#5ec8e8');
-    bigChip(c, 530, 'FISH DEPTH', (f.depthM || G.lureDepth).toFixed(1) + ' m',
-      'lure ' + G.lureDepth.toFixed(1) + ' · spot ' + spotDepth + ' m', '#7fd4a8');
-    bigChip(c, 678, 'CADENCE', cad + '/min', cadState,
-      cad > 92 ? '#ff8a6a' : cad >= 60 && cad <= 84 ? '#7fd4a8' : '#ffc857',
-      Math.min(1, cad / 110));
-    bigChip(c, 826, 'DISTANCE', f.dist.toFixed(1) + ' m',
-      f.mood.toUpperCase() + ' · stamina ' + Math.max(0, Math.round(f.stamina / f.staminaMax * 100)) + '%',
-      COPPER, Math.max(0, f.stamina / f.staminaMax));
-  } else {
-    const hints = {
-      idle: 'Aim with mouse · HOLD click / SPACE to charge, release to cast',
-      charging: 'Release to cast — longer casts reach deeper, bigger fish',
-      flying: 'Cast away…', waiting: 'Watch the bobber. Nibbles tease; the ! is the real bite',
-      bite: 'STRIKE NOW — click or SPACE inside the window!',
-      landed: 'Landed! Hold click / SPACE to cast again', snapped: 'Hold click / SPACE to cast again',
-    };
-    txt(c, hints[G.phase] || '', 30, 646, 16.5, PAPER, 'left', 800);
-    chip(c, 30, 660, 'CAST RANGE', rodStats().cast + ' m');
-    chip(c, 156, 660, 'LURE DEPTH', baitStats().depth.toFixed(1) + ' m', '#5ec8e8');
-    chip(c, 282, 660, 'LINE BREAKS', lineBreakN() + ' N', '#ff8a6a');
-    chip(c, 408, 660, 'DRAG  Q/E', Math.round(G.drag * 100) + ' %', '#7fd4a8');
-    const td = tide();
-    chip(c, 534, 660, 'TIDE ' + clockLabel(),
-      td.label.replace(' water', '').replace(' tide', '') + ' ' + td.metres + ' m', '#5ec8e8');
-    const tot = creelTotals();
-    txt(c, 'creel ' + tot.count + ' fish · ' + tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins today',
-      974, 646, 15, '#ffc857', 'right', 900);
-    txt(c, 'keys: 1 fish · 2 map · 3 ledger · 4 shop · B bait · R rod · H help',
-      974, 690, 12.5, '#9fd8cc', 'right', 700);
-  }
+  if (G.fight) return;
+  const hints = {
+    idle: 'Aim with mouse · HOLD click / SPACE to charge, release to cast',
+    charging: 'Release to cast — longer casts reach deeper, bigger fish',
+    flying: 'Cast away…', waiting: 'Watch the bobber. Nibbles tease; the ! is the real bite',
+    bite: 'STRIKE NOW — click or SPACE inside the window!',
+    landed: 'Landed! Hold click / SPACE to cast again', snapped: 'Hold click / SPACE to cast again',
+  };
+  panel(c, 14, 652, 700, 54, 'rgba(10,64,72,0.88)');
+  txt(c, hints[G.phase] || '', 30, 670, 15.5, PAPER, 'left', 800);
+  txt(c, 'cast ' + rodStats().cast + ' m · lure ' + baitStats().depth.toFixed(1)
+    + ' m · line breaks ' + lineBreakN() + ' N · drag ' + Math.round(G.drag * 100) + '%',
+    30, 693, 12.5, '#9fd8cc', 'left', 700);
 }
 
 export function drawCatchCard(c) {

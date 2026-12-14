@@ -16,7 +16,7 @@ export function releaseCast() {
   const rod = rodStats();
   G.castM = Math.round((6 + G.power * (rod.cast - 6)) * 10) / 10;
   const reach = 300 + G.power * 620;                       // pixels across the water
-  G.bobber = { x: Math.min(955, Math.max(G.aim.x, 330 + reach * 0.62)), y: G.aim.y };
+  G.bobber = { x: Math.min(1035, Math.max(G.aim.x, 330 + reach * 0.62)), y: G.aim.y };
   G.lureDepth = Math.round((baitStats().depth + G.power * 1.6) * 10) / 10;
   G.phase = 'flying'; G.flyT = 0;
   G.flyFrom = { x: ROD_TIP.x, y: ROD_TIP.y };
@@ -142,7 +142,7 @@ export function updateFight(dt, reeling) {
 
 export function fishScreenX() {
   const f = G.fight; if (!f) return G.bobber.x;
-  return 330 + Math.min(1, f.dist / 46) * 600;
+  return 330 + Math.min(1, f.dist / 46) * 660;   // v6: wider scenic water
 }
 export const FISH_WATER_Y = 512;   // the fight's waterline, splash/wake anchor
 export function fishScreenY() {
