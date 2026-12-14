@@ -2,7 +2,7 @@
 // animated water, the dock and angler, parametric fish, particles and weather.
 // Also owns the shared canvas helpers (rounded panels, text, bars) panels.js uses.
 
-import { WATERS } from './data.js';
+import { WATERS, SCALE_LABEL } from './data.js';
 import { G, tide, rng } from './state.js';
 
 export const INK = '#0b2e33', PAPER = '#fdf6e3', COPPER = '#e08a4c', TEAL = '#14555c';
@@ -27,6 +27,24 @@ export function bar(c, x, y, w, h, frac, fill, back = 'rgba(253,246,227,0.18)') 
   rr(c, x, y, w, h, h / 2); c.fillStyle = back; c.fill();
   if (frac > 0.01) { rr(c, x, y, Math.max(h, w * Math.min(1, frac)), h, h / 2); c.fillStyle = fill; c.fill(); }
 }
+// The scale badge: one big pill on the cover and every screen, sized from
+// the real catalogue counts in data.js. Returns its width for alignment.
+export function drawScaleBadge(c, x, y, align = 'left') {
+  c.font = '900 19px "Segoe UI", system-ui, sans-serif';
+  const w = c.measureText(SCALE_LABEL).width + 40;
+  const bx = align === 'right' ? x - w : x;
+  panel(c, bx, y, w, 38, 'rgba(36,20,52,0.92)', '#ffc857');
+  txt(c, SCALE_LABEL, bx + w / 2, y + 20, 19, '#ffc857', 'center', 900);
+  return w;
+}
+// Gloaming factor 0..1 from the clock: lanterns and the purple dusk come on
+// through the evening (full by ~18:30) and linger, softer, at first light.
+export function gloaming() {
+  const h = G.dayMinutes / 60;
+  if (h >= 17) return Math.min(1, (h - 17) / 1.5);
+  if (h < 7) return 0.55;
+  return 0;
+}
 export function chip(c, x, y, label, value, color = COPPER) {
   panel(c, x, y, 118, 40, 'rgba(7,39,43,0.82)');
   txt(c, label, x + 10, y + 12, 10.5, '#9fd8cc', 'left', 800);
@@ -40,33 +58,62 @@ const REEDS = Array.from({ length: 130 }, () => ({
 const BIRDS = Array.from({ length: 7 }, (_, i) => ({ x: i * 170 + 60, y: 92 + (i % 3) * 34, sp: 14 + i * 3, ph: i * 1.7 }));
 
 export function drawWorld(c) {
-  const w = WATERS[G.water], td = tide();
+  const w = WATERS[G.water], td = tide(), dusk = gloaming();
   const horizon = HORIZON + td.level * -7;               // water visibly rises with the tide
-  // Sky
+  // Sky — dawn cream by day, deep indigo-to-ember gloaming by evening
   const sky = c.createLinearGradient(0, 54, 0, horizon);
   sky.addColorStop(0, w.sky[1]); sky.addColorStop(0.65, w.sky[0]); sky.addColorStop(1, '#fbe8c0');
   c.fillStyle = sky; c.fillRect(0, 54, PANEL_X, horizon - 54);
-  // Sun low over the estuary + halo
-  const sunX = 760, sunY = horizon - 66;
-  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 190);
-  halo.addColorStop(0, 'rgba(255,214,140,0.95)'); halo.addColorStop(0.25, 'rgba(255,190,110,0.45)');
-  halo.addColorStop(1, 'rgba(255,190,110,0)');
-  c.fillStyle = halo; c.fillRect(sunX - 200, sunY - 200, 400, 400);
-  c.fillStyle = '#fff3cf'; c.beginPath(); c.arc(sunX, sunY, 34, 0, 6.29); c.fill();
-  // Clouds
-  c.fillStyle = 'rgba(255,250,238,0.75)';
+  if (dusk > 0.03) {
+    const dg = c.createLinearGradient(0, 54, 0, horizon);
+    dg.addColorStop(0, 'rgba(30,20,68,' + 0.94 * dusk + ')');
+    dg.addColorStop(0.48, 'rgba(91,42,99,' + 0.82 * dusk + ')');
+    dg.addColorStop(0.78, 'rgba(199,84,66,' + 0.55 * dusk + ')');
+    dg.addColorStop(1, 'rgba(255,150,70,' + 0.38 * dusk + ')');
+    c.fillStyle = dg; c.fillRect(0, 54, PANEL_X, horizon - 54);
+    // first stars pricking through the indigo
+    c.fillStyle = '#fdf6e3';
+    for (let i = 0; i < 70; i++) {
+      const sx = (i * 173 + 41) % PANEL_X, sy = 66 + ((i * 97) % 150);
+      c.globalAlpha = dusk * (0.25 + 0.6 * Math.abs(Math.sin(i * 7.7 + G.t * 0.8))) * (1 - (sy - 66) / 190);
+      c.beginPath(); c.arc(sx, sy, i % 9 === 0 ? 2 : 1.2, 0, 6.29); c.fill();
+    }
+    c.globalAlpha = 1;
+    // crescent moon rising over the far shore
+    c.fillStyle = 'rgba(250,246,230,' + 0.92 * dusk + ')';
+    c.beginPath(); c.arc(884, 108, 24, 0, 6.29); c.fill();
+    c.fillStyle = 'rgba(44,30,84,' + 0.95 * dusk + ')';
+    c.beginPath(); c.arc(897, 100, 20, 0, 6.29); c.fill();
+  }
+  // Sun low over the estuary + halo (ember disc sinking at gloaming)
+  const sunX = 760, sunY = horizon - 66 + dusk * 30;
+  const halo = c.createRadialGradient(sunX, sunY, 8, sunX, sunY, 190 + dusk * 70);
+  halo.addColorStop(0, 'rgba(255,214,140,0.95)'); halo.addColorStop(0.25, 'rgba(255,160,90,0.5)');
+  halo.addColorStop(1, 'rgba(255,140,80,0)');
+  c.fillStyle = halo; c.fillRect(sunX - 270, sunY - 270, 540, 540);
+  c.fillStyle = dusk > 0.4 ? '#ffb35c' : '#fff3cf';
+  c.beginPath(); c.arc(sunX, sunY, 34 + dusk * 7, 0, 6.29); c.fill();
+  // Clouds — cream by day, purple-pink silhouettes at dusk
+  c.fillStyle = dusk > 0.4 ? 'rgba(74,44,96,0.62)' : 'rgba(255,250,238,0.75)';
   for (let i = 0; i < 5; i++) {
     const cx = ((i * 263 + G.t * (4 + i)) % 1150) - 80, cy = 96 + i * 30;
     for (const [dx, dy, r] of [[0, 0, 30], [34, 6, 22], [-34, 8, 20], [8, -12, 20]]) {
       c.beginPath(); c.ellipse(cx + dx, cy + dy, r * 1.7, r * 0.55, 0, 0, 6.29); c.fill();
     }
   }
-  drawHills(c, w, horizon);
-  drawBirds(c);
-  // Water body
+  drawHills(c, w, horizon, dusk);
+  drawBirds(c, dusk);
+  // Water body — teal by day, purple-ember reflections at gloaming
   const wat = c.createLinearGradient(0, horizon, 0, 720);
   wat.addColorStop(0, w.water[0]); wat.addColorStop(0.35, w.water[1]); wat.addColorStop(1, '#06272e');
   c.fillStyle = wat; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  if (dusk > 0.03) {
+    const wg = c.createLinearGradient(0, horizon, 0, 720);
+    wg.addColorStop(0, 'rgba(150,70,80,' + 0.5 * dusk + ')');
+    wg.addColorStop(0.4, 'rgba(58,42,92,' + 0.45 * dusk + ')');
+    wg.addColorStop(1, 'rgba(10,16,48,' + 0.55 * dusk + ')');
+    c.fillStyle = wg; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  }
   // Sun glitter path
   c.fillStyle = 'rgba(255,205,120,0.5)';
   for (let i = 0; i < 46; i++) {
@@ -88,18 +135,20 @@ export function drawWorld(c) {
     c.globalAlpha = 0.14 + row * 0.05; c.stroke();
   }
   c.globalAlpha = 1;
+  if (dusk > 0.03) drawLanternShore(c, horizon, dusk);
   drawUnderwater(c, horizon);
   drawReeds(c, horizon, 0.45);
-  drawDock(c, horizon);
+  drawDock(c, horizon, dusk);
   drawReeds(c, horizon, 1);
+  if (dusk > 0.03) drawForegroundTree(c, dusk);
   if (G.weather === 1) drawMist(c, horizon);
   if (G.weather === 3) drawRain(c);
   drawParticles(c);
 }
 
-function drawHills(c, w, horizon) {
+function drawHills(c, w, horizon, dusk = 0) {
   for (const [layer, alpha, amp, base] of [[0, 0.45, 46, 58], [1, 0.75, 34, 30], [2, 1, 22, 8]]) {
-    c.fillStyle = w.hill; c.globalAlpha = alpha;
+    c.fillStyle = dusk > 0.4 ? '#2c2145' : w.hill; c.globalAlpha = alpha;
     c.beginPath(); c.moveTo(0, horizon);
     for (let x = 0; x <= PANEL_X; x += 20) {
       const y = horizon - base - Math.abs(Math.sin(x * 0.004 + layer * 2.1)) * amp
@@ -109,28 +158,78 @@ function drawHills(c, w, horizon) {
     c.lineTo(PANEL_X, horizon); c.closePath(); c.fill();
   }
   c.globalAlpha = 1;
-  // Far shore tree line silhouettes
-  c.fillStyle = 'rgba(38,66,52,0.85)';
+  // Far shore tree line silhouettes — near-black against the gloaming
+  c.fillStyle = dusk > 0.4 ? 'rgba(24,18,44,0.95)' : 'rgba(38,66,52,0.85)';
   for (let i = 0; i < 26; i++) {
-    const x = 30 + i * 39 + Math.sin(i * 7.3) * 9, h = 20 + Math.abs(Math.sin(i * 3.1)) * 26;
+    const x = 30 + i * 39 + Math.sin(i * 7.3) * 9, h = 20 + Math.abs(Math.sin(i * 3.1)) * (26 + dusk * 16);
     c.beginPath(); c.moveTo(x - 9, horizon - 4); c.lineTo(x, horizon - 4 - h); c.lineTo(x + 9, horizon - 4); c.fill();
-  }
-  if (G.water === 3) { // drowned orchard: dead trees standing in the water
-    c.strokeStyle = 'rgba(52,40,30,0.9)'; c.lineWidth = 5; c.lineCap = 'round';
-    for (const tx of [430, 610, 850]) {
-      c.beginPath(); c.moveTo(tx, horizon + 46); c.lineTo(tx + 6, horizon - 52);
-      c.moveTo(tx + 4, horizon - 26); c.lineTo(tx - 34, horizon - 58);
-      c.moveTo(tx + 5, horizon - 40); c.lineTo(tx + 40, horizon - 74); c.stroke();
+    if (i % 4 === 1) { // round-canopy trees among the pines
+      c.beginPath(); c.arc(x + 14, horizon - 16 - h * 0.4, 13 + dusk * 3, 0, 6.29); c.fill();
+      c.fillRect(x + 12, horizon - 16 - h * 0.4, 4, 16 + h * 0.4);
     }
   }
-  if (G.water === 4) { // moonpool: pale moon still up
-    c.fillStyle = 'rgba(250,246,230,0.92)'; c.beginPath(); c.arc(150, 118, 25, 0, 6.29); c.fill();
-    c.fillStyle = WATERS[4].sky[1]; c.beginPath(); c.arc(163, 110, 21, 0, 6.29); c.fill();
+  if (G.water === 3) { // drowned orchard: dead trees standing in the water
+    c.strokeStyle = dusk > 0.4 ? 'rgba(18,12,30,0.96)' : 'rgba(52,40,30,0.9)';
+    c.lineWidth = 5.5; c.lineCap = 'round';
+    for (const tx of [400, 545, 690, 850, 945]) {
+      const th = tx === 690 ? 92 : 66;
+      c.beginPath(); c.moveTo(tx, horizon + 52); c.lineTo(tx + 6, horizon - th + 14);
+      c.moveTo(tx + 4, horizon - 26); c.lineTo(tx - 36, horizon - th + 6);
+      c.moveTo(tx + 5, horizon - 42); c.lineTo(tx + 42, horizon - th - 8);
+      c.moveTo(tx - 18, horizon - th + 22); c.lineTo(tx - 30, horizon - th - 4); c.stroke();
+    }
+    if (dusk > 0.03) { // a lantern hung from the middle tree, lit for the night shift
+      const lx = 732, ly = horizon - 62;
+      c.strokeStyle = 'rgba(18,12,30,0.9)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(lx, ly - 22); c.lineTo(lx, ly - 8); c.stroke();
+      lanternGlow(c, lx, ly, 54 * dusk + 18, dusk);
+    }
   }
 }
 
-function drawBirds(c) {
-  c.strokeStyle = 'rgba(40,60,58,0.8)'; c.lineWidth = 2.6; c.lineCap = 'round';
+// Warm lantern: halo + paper shade + flame core. Shared by dock, shore, tree.
+function lanternGlow(c, x, y, radius, dusk) {
+  const g = c.createRadialGradient(x, y, 2, x, y, radius);
+  g.addColorStop(0, 'rgba(255,196,100,' + (0.55 + 0.4 * dusk) + ')');
+  g.addColorStop(0.4, 'rgba(255,160,80,' + 0.32 * dusk + ')');
+  g.addColorStop(1, 'rgba(255,150,70,0)');
+  c.fillStyle = g; c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  c.fillStyle = '#2c2118'; rr(c, x - 9, y - 13, 18, 26, 5); c.fill();
+  c.fillStyle = '#ffd88a'; rr(c, x - 6, y - 9, 12, 18, 3); c.fill();
+  c.fillStyle = '#fff3cf'; c.beginPath(); c.arc(x, y, 3.4, 0, 6.29); c.fill();
+}
+// Far-shore lantern posts with shimmering reflection columns on the water.
+function drawLanternShore(c, horizon, dusk) {
+  for (const lx of [468, 618, 902]) {
+    c.fillStyle = 'rgba(20,14,36,0.95)'; c.fillRect(lx - 2.5, horizon - 34, 5, 40);
+    lanternGlow(c, lx, horizon - 42, 44 * dusk + 14, dusk);
+    for (let i = 0; i < 16; i++) {           // broken reflection streaks
+      const yy = horizon + 10 + i * 11, wdt = 9 + i * 2.1;
+      c.globalAlpha = dusk * (0.5 - i * 0.026) * (0.6 + 0.4 * Math.sin(G.t * 2.6 + i * 1.9 + lx));
+      c.fillStyle = '#ffb35c';
+      c.fillRect(lx - wdt / 2 + Math.sin(G.t * 2.2 + i * 2.3) * 5, yy, wdt, 3);
+    }
+    c.globalAlpha = 1;
+  }
+}
+// One big foreground tree silhouette framing the right edge at dusk.
+function drawForegroundTree(c, dusk) {
+  c.strokeStyle = 'rgba(16,12,34,' + (0.55 + 0.45 * dusk) + ')'; c.lineCap = 'round';
+  c.lineWidth = 17;
+  c.beginPath(); c.moveTo(1006, 720); c.quadraticCurveTo(986, 520, 972, 356); c.stroke();
+  c.lineWidth = 9;
+  for (const [x2, y2, cx, cy] of [[884, 268, 940, 316], [918, 196, 952, 272], [1004, 208, 986, 282]]) {
+    c.beginPath(); c.moveTo(974, 362); c.quadraticCurveTo(cx, cy, x2, y2); c.stroke();
+  }
+  c.fillStyle = 'rgba(16,12,34,' + (0.5 + 0.45 * dusk) + ')';
+  for (const [x, y, r] of [[896, 248, 52], [946, 196, 60], [1002, 236, 56], [928, 292, 40]]) {
+    c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fill();
+  }
+}
+
+function drawBirds(c, dusk = 0) {
+  c.strokeStyle = dusk > 0.4 ? 'rgba(20,16,42,0.9)' : 'rgba(40,60,58,0.8)';
+  c.lineWidth = 2.6; c.lineCap = 'round';
   for (const b of BIRDS) {
     const x = ((b.x + G.t * b.sp) % 1120) - 60, y = b.y + Math.sin(G.t * 0.9 + b.ph) * 7;
     const flap = Math.sin(G.t * 7 + b.ph) * 6;
@@ -143,7 +242,7 @@ function drawBirds(c) {
 function drawUnderwater(c, horizon) {
   // Light shafts + drifting motes + shadow fish cruising below the surface
   c.save(); c.beginPath(); c.rect(0, horizon, PANEL_X, 720 - horizon); c.clip();
-  c.fillStyle = 'rgba(255,230,170,0.07)';
+  c.fillStyle = 'rgba(255,190,130,' + (0.07 - gloaming() * 0.04) + ')';
   for (let i = 0; i < 5; i++) {
     const x = 180 + i * 190 + Math.sin(G.t * 0.4 + i) * 22;
     c.beginPath(); c.moveTo(x, horizon); c.lineTo(x + 60, horizon);
@@ -174,7 +273,9 @@ function drawReeds(c, horizon, scale) {
     const h = r.h * scale * (scale < 1 ? 0.55 : 1);
     const y0 = scale < 1 ? horizon + 26 : baseY;
     const sway = Math.sin(G.t * 1.5 + r.ph) * (3 + (G.weather === 2 ? 7 : 0));
-    c.strokeStyle = scale < 1 ? 'rgba(70,110,74,0.8)' : 'rgba(52,96,64,0.95)';
+    const dusk = gloaming();
+    c.strokeStyle = scale < 1 ? (dusk > 0.4 ? 'rgba(34,30,58,0.85)' : 'rgba(70,110,74,0.8)')
+      : (dusk > 0.4 ? 'rgba(22,26,44,0.96)' : 'rgba(52,96,64,0.95)');
     c.lineWidth = 3.4 * scale; c.lineCap = 'round';
     c.beginPath(); c.moveTo(r.x, y0);
     c.quadraticCurveTo(r.x + r.lean * 0.4, y0 - h * 0.6, r.x + r.lean + sway, y0 - h); c.stroke();
@@ -185,7 +286,7 @@ function drawReeds(c, horizon, scale) {
   }
 }
 
-function drawDock(c, horizon) {
+function drawDock(c, horizon, dusk = 0) {
   // Timber dock from the left bank, crates, lantern, creel basket, the angler.
   c.fillStyle = '#6b4a30';
   for (let i = 0; i < 6; i++) c.fillRect(0, DOCK_Y + i * 3, 268 - i * 6, 7);
@@ -202,13 +303,33 @@ function drawDock(c, horizon) {
   c.strokeStyle = '#c8a86a'; c.lineWidth = 4;
   c.beginPath(); c.ellipse(150, DOCK_Y - 4, 20, 6, 0, 0, 6.29); c.stroke();
   c.beginPath(); c.ellipse(150, DOCK_Y - 9, 14, 4.5, 0, 0, 6.29); c.stroke();
-  // lantern post with warm glow (still lit at dawn)
+  // lantern post with warm glow — the gloaming hero light, doubled at dusk
   c.fillStyle = '#3c2c20'; c.fillRect(246, DOCK_Y - 118, 7, 118);
-  const glow = c.createRadialGradient(250, DOCK_Y - 128, 4, 250, DOCK_Y - 128, 62);
-  glow.addColorStop(0, 'rgba(255,190,100,0.75)'); glow.addColorStop(1, 'rgba(255,190,100,0)');
-  c.fillStyle = glow; c.fillRect(186, DOCK_Y - 192, 128, 128);
-  c.fillStyle = '#2c2118'; rr(c, 238, DOCK_Y - 146, 25, 34, 5); c.fill();
-  c.fillStyle = '#ffd88a'; rr(c, 243, DOCK_Y - 141, 15, 24, 3); c.fill();
+  c.fillRect(246, DOCK_Y - 122, 30, 6);                       // arm over the water
+  lanternGlow(c, 272, DOCK_Y - 104, 62 + dusk * 66, Math.max(dusk, 0.35));
+  c.strokeStyle = 'rgba(30,22,16,0.9)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(272, DOCK_Y - 119); c.lineTo(272, DOCK_Y - 117); c.stroke();
+  if (dusk > 0.03) {
+    // string of paper lanterns sagging from the post back over the crates
+    c.strokeStyle = 'rgba(20,14,30,0.85)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(250, DOCK_Y - 118);
+    c.quadraticCurveTo(140, DOCK_Y - 74, 18, DOCK_Y - 112); c.stroke();
+    for (let i = 0; i < 7; i++) {
+      const t = (i + 0.5) / 7;
+      const lx = (1 - t) * (1 - t) * 250 + 2 * (1 - t) * t * 140 + t * t * 18;
+      const ly = (1 - t) * (1 - t) * (DOCK_Y - 118) + 2 * (1 - t) * t * (DOCK_Y - 74)
+        + t * t * (DOCK_Y - 112) + 13 + Math.sin(G.t * 1.8 + i * 1.6) * 2;
+      lanternGlow(c, lx, ly, 30 * dusk + 12, dusk * 0.85);
+    }
+    // reflection column under the hero lantern, broken by the ripple
+    for (let i = 0; i < 13; i++) {
+      const yy = DOCK_Y + 26 + i * 12, wdt = 16 + i * 3.2;
+      c.globalAlpha = dusk * (0.55 - i * 0.036) * (0.65 + 0.35 * Math.sin(G.t * 3 + i * 2.1));
+      c.fillStyle = '#ffb35c';
+      c.fillRect(272 - wdt / 2 + Math.sin(G.t * 2.4 + i * 2.6) * 6, yy, wdt, 3.4);
+    }
+    c.globalAlpha = 1;
+  }
   drawAngler(c);
   // reflection shimmer under the dock
   c.fillStyle = 'rgba(20,60,64,0.35)';

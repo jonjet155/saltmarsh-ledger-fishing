@@ -2,9 +2,9 @@
 // Routes clicks to toolbar/screens, hold-to-cast and hold-to-reel to fight.js,
 // and renders: world + HUD on the fish screen, full screens otherwise.
 
-import { W, H, RODS, BAITS, UPGRADES } from './data.js';
+import { W, H, RODS, BAITS, UPGRADES, WATERS } from './data.js';
 import { G, load, save, say, waterUnlocked } from './state.js';
-import { drawWorld } from './scene.js';
+import { drawWorld, drawScaleBadge } from './scene.js';
 import {
   buttons, drawToolbar, drawRightRail, drawLineAndBobber, drawBottomHud,
   drawCatchCard, drawMessage, drawOverlays,
@@ -130,7 +130,7 @@ function handleButton(id, shift) {
     sfx.buy(); save();
   }
 }
-function waterName(i) { return ['Saltmarsh Flats', 'Copper Channel', 'Heron Reedbed', 'Drowned Orchard', 'Moonpool Deep'][i]; }
+function waterName(i) { return WATERS[i].name; }
 
 function buyOrEquip(kind, i) {
   const list = kind === 'rod' ? RODS : BAITS;
@@ -177,6 +177,7 @@ function render() {
   c.clearRect(0, 0, W, H);
   if (G.screen === 'fish') {
     drawWorld(c);
+    drawScaleBadge(c, 14, 64);
     drawLineAndBobber(c);
     drawRightRail(c);
     drawBottomHud(c);

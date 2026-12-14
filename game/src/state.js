@@ -12,11 +12,11 @@ export const G = {
   weather: 0,
   water: 0, contract: 0,
   coins: 240, rod: 0, bait: 0,
-  ownedRods: [true, false, false, false, false],
-  ownedBaits: [true, false, false, false, false],
+  ownedRods: [true, false, false, false, false, false],
+  ownedBaits: [true, false, false, false, false, false],
   upgrades: { reel: 0, line: 0, sonar: 1, boat: 0 },
   loadouts: [
-    { rod: 0, bait: 0 }, { rod: 1, bait: 1 }, { rod: 4, bait: 4 },
+    { rod: 0, bait: 0 }, { rod: 1, bait: 1 }, { rod: 5, bait: 5 },
   ],
   aim: { x: 640, y: 470 },   // chosen spot on the water
   power: 0, powerDir: 1, castM: 0, lureDepth: 1.2,
@@ -51,7 +51,7 @@ export function clockLabel() {
 export function phaseLabel() {
   const h = G.dayMinutes / 60;
   return h < 6.5 ? 'First light' : h < 10 ? 'Morning' : h < 15 ? 'Midday'
-    : h < 18.5 ? 'Afternoon' : h < 20.5 ? 'Golden hour' : 'Dusk';
+    : h < 17.5 ? 'Afternoon' : h < 20.5 ? 'Gloaming' : 'Dusk';
 }
 // How active fish are right now: tide movement + light + weather all matter.
 export function activity() {
@@ -96,6 +96,13 @@ export function load() {
     if (!raw) return;
     const s = JSON.parse(raw);
     for (const k of Object.keys(s)) if (k in G) G[k] = s[k];
+    // Pad catalogue-length arrays from older saves (v2: 5 waters / 14 contracts / 5+5 gear)
+    const pad = (arr, n, fill) => { while (arr.length < n) arr.push(fill); };
+    pad(G.ownedRods, RODS.length, false); pad(G.ownedBaits, BAITS.length, false);
+    pad(G.contractsDone, CONTRACTS.length, false); pad(G.contractProgress, CONTRACTS.length, 0);
+    pad(G.stars, WATERS.length, 0);
+    if (G.water >= WATERS.length) G.water = 0;
+    if (G.contract >= CONTRACTS.length) G.contract = 0;
   } catch (e) { /* corrupted save: start fresh */ }
 }
 // Deterministic RNG for screenshot staging and fish rolls that must not flicker.

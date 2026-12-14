@@ -6,8 +6,8 @@
 
 Entered in [make.fun — Make the best fishing game](https://make.fun/c/best-fishing-game-20261213-1200).
 
-Dawn on a teal-and-copper estuary. Five waters, fourteen contracts, twenty-four
-species, and a tide clock that decides when the fish feed. Every catch is
+Gloaming on a lantern-lit estuary. **48 species · 8 waters · 20 contracts ·
+16 gear**, and a tide clock that decides when the fish feed. Every catch is
 weighed, priced and written into the ledger.
 
 ## How to play
@@ -25,14 +25,18 @@ server). No network, no build step.
 4. **Fight by reading, not mashing** — hold to reel while the fish *rests*;
    release on a *surge* or *dive* or line tension climbs past the breaking
    strain (newtons, on the gauge) and the line snaps. Q/E sets drag: tight
-   drag gains line faster and spikes tension harder.
-5. **Work the tide** — flood and ebb outfish slack water; dawn and golden hour
-   are prime; mist and soft rain wake the fish up. The tide clock and weather
-   are always on screen.
-6. **Campaign** — 14 contracts across Saltmarsh Flats, Copper Channel, Heron
-   Reedbed, Drowned Orchard and Moonpool Deep unlock deeper water and pay
-   coins. Stars mark each water's mastery.
-7. **Gear** — the shop sells 5 rods, 5 baits and reel / line / sonar / boat
+   drag gains line faster and spikes tension harder. Keep reel **cadence**
+   in the 60–84/min sweet band to tire the fish fastest — past 92/min the
+   line cooks — and watch live **fish depth** as it dives.
+5. **Work the tide** — flood and ebb outfish slack water; first light and the
+   lantern-lit gloaming are prime; mist and soft rain wake the fish up. The
+   tide clock (phase, clock, metres) and weather are always on screen, and
+   the estuary itself darkens into dusk as the evening comes on.
+6. **Campaign** — 20 contracts across eight waters (Saltmarsh Flats, Copper
+   Channel, Heron Reedbed, Drowned Orchard, Moonpool Deep, Gloaming Reach,
+   Wreckwater Hollow, Starfall Estuary) unlock deeper water and pay coins.
+   Stars mark each water's mastery: contracts plus a full journal page.
+7. **Gear** — 16 in the shop: 6 rods, 6 baits and reel / line / sonar / boat
    upgrades, with 3 saved loadouts (Shift+click a slot to save into it).
 
 Keys: `1` fish · `2`/`M` map · `3`/`J` ledger · `4` shop · `B` bait · `R` rod ·
@@ -40,11 +44,13 @@ Keys: `1` fish · `2`/`M` map · `3`/`J` ledger · `4` shop · `B` bait · `R` r
 
 ## What's inside
 
-- 24 parametric species, each drawn from its own colours, shape and pattern —
-  from Marsh Sprat to the Glass Eel King.
-- Engineering readouts: line tension in newtons vs breaking strain, drag %,
-  distance in metres, fish stamina, lure depth, sonar depth/temp/current,
-  cast metres, and contextual advice ("SURGE — release! Let it run.").
+- 48 parametric species (six per water), each drawn from its own colours,
+  shape and pattern — from Marsh Sprat to the Starfall Leviathan.
+- Engineering readouts, thumbnail-big in a fight: line tension in newtons vs
+  breaking strain, tide phase + clock + metres, live fish depth, reel
+  cadence with its sweet band, distance, stamina, drag %, sonar
+  depth/temp/current, cast metres, and contextual advice
+  ("SURGE — release! Let it run.").
 - A day ledger and creel that count every catch, a species journal with
   silhouettes for the ones still out there, and contract progress with stars.
 - Synthesised WebAudio only: cast whoosh, bobber plip, bite alarm, reel

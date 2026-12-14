@@ -5,19 +5,21 @@
 import { G } from './state.js';
 
 function richProgress() {
-  G.coins = 1840; G.totalCaught = 47; G.bestKg = 8.42;
-  G.dayMinutes = 6 * 60 + 52; G.weather = 1;              // sea mist, flood tide
+  G.coins = 2840; G.totalCaught = 104; G.bestKg = 8.42;
+  G.dayMinutes = 19 * 60 + 42; G.weather = 1;             // gloaming, sea mist, high water
   G.rod = 3; G.bait = 1;
-  G.ownedRods = [true, true, true, true, false];
-  G.ownedBaits = [true, true, true, true, false];
+  G.ownedRods = [true, true, true, true, false, false];
+  G.ownedBaits = [true, true, true, true, false, false];
   G.upgrades = { reel: 2, line: 2, sonar: 3, boat: 2 };
-  G.loadouts = [{ rod: 1, bait: 2 }, { rod: 3, bait: 1 }, { rod: 4, bait: 4 }];
-  // Golden Hour (Heron Reedbed) is done; the live contract is Timber Ambush
-  // in the Drowned Orchard — the same water, fish and contract on every shot
-  G.contractsDone = [true, true, true, true, true, true, true, true, true, false, false, false, false, false];
-  G.contractProgress = [3, 4, 1, 5, 9, 1, 6, 1, 14.2, 0, 0, 0, 0, 0];
-  G.contract = 9;
-  G.stars = [3, 3, 3, 0, 0];
+  G.loadouts = [{ rod: 1, bait: 2 }, { rod: 3, bait: 1 }, { rod: 5, bait: 5 }];
+  // Timber Ambush is done (the 8.42 kg pike in today's creel); the live
+  // contract is Orchard Haul at 18.4/22 kg — this 9.68 kg pike finishes it.
+  // Same water, fish and contract on every shot.
+  G.contractsDone = [true, true, true, true, true, true, true, true, true, true,
+    false, false, false, false, false, false, false, false, false, false];
+  G.contractProgress = [3, 4, 1, 5, 9, 1, 6, 1, 14.2, 1, 18.4, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  G.contract = 10;
+  G.stars = [3, 3, 3, 1, 0, 0, 0, 0];
   G.journal = {
     0: { count: 9, bestKg: 0.44, bestCm: 32 }, 1: { count: 7, bestKg: 0.52, bestCm: 31 },
     2: { count: 5, bestKg: 2.1, bestCm: 69 }, 3: { count: 2, bestKg: 4.86, bestCm: 111 },
@@ -27,15 +29,18 @@ function richProgress() {
     11: { count: 4, bestKg: 3.1, bestCm: 82 }, 12: { count: 5, bestKg: 0.94, bestCm: 48 },
     13: { count: 1, bestKg: 6.85, bestCm: 124 }, 14: { count: 3, bestKg: 2.44, bestCm: 73 },
     15: { count: 1, bestKg: 8.42, bestCm: 123 }, 16: { count: 2, bestKg: 2.2, bestCm: 69 },
+    8: { count: 1, bestKg: 5.64, bestCm: 99 }, 17: { count: 2, bestKg: 1.92, bestCm: 87 },
+    24: { count: 4, bestKg: 0.71, bestCm: 40 }, 25: { count: 3, bestKg: 1.08, bestCm: 49 },
+    26: { count: 5, bestKg: 0.83, bestCm: 42 }, 27: { count: 2, bestKg: 3.36, bestCm: 85 },
   };
   G.creel = [
-    { sp: 15, kg: 8.42, cm: 123, coins: 452, water: 3, when: '06:31' },
-    { sp: 6, kg: 3.74, cm: 100, coins: 179, water: 1, when: '06:12' },
-    { sp: 13, kg: 6.85, cm: 124, coins: 296, water: 2, when: '05:58' },
-    { sp: 3, kg: 4.86, cm: 111, coins: 198, water: 0, when: '05:47' },
-    { sp: 11, kg: 3.1, cm: 82, coins: 104, water: 2, when: '05:39' },
-    { sp: 10, kg: 1.66, cm: 64, coins: 40, water: 2, when: '05:31' },
-    { sp: 2, kg: 2.1, cm: 69, coins: 55, water: 0, when: '05:24' },
+    { sp: 15, kg: 8.42, cm: 123, coins: 527, water: 3, when: '19:18' },
+    { sp: 6, kg: 3.74, cm: 100, coins: 203, water: 1, when: '18:57' },
+    { sp: 13, kg: 6.85, cm: 124, coins: 335, water: 2, when: '18:41' },
+    { sp: 3, kg: 4.86, cm: 111, coins: 225, water: 0, when: '18:22' },
+    { sp: 11, kg: 3.1, cm: 82, coins: 102, water: 2, when: '18:05' },
+    { sp: 10, kg: 1.66, cm: 64, coins: 33, water: 2, when: '17:52' },
+    { sp: 2, kg: 2.1, cm: 69, coins: 55, water: 0, when: '17:38' },
   ];
   G.drag = 0.62;
 }
@@ -51,7 +56,7 @@ export function stageShot(n) {
       sp: 15, kg: 9.68, cm: 139, dist: 24.6, tension: 91, strain: 71,
       stamina: 38, staminaMax: 100, mood: 'surge', moodT: 2,
       jumpT: 0.85 * 0.68,   // rising third of the leap: head up, tail still shedding water
-      reeling: true, perfect: true,
+      reeling: true, perfect: true, cadence: 72, depthM: 4.8,
     };
     G.message = 'SURGE — ease off or the 78 N line goes!';
     G.messageT = 99;

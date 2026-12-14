@@ -45,19 +45,21 @@ export function drawRightRail(c) {
   const x = PANEL_X + 18, width = W - PANEL_X - 36;
   txt(c, w.name.toUpperCase(), x, 82, 19, PAPER, 'left', 900);
   txt(c, w.sub, x, 104, 12.5, '#9fd8cc', 'left', 600);
-  // Tide clock: a sine curve of the day with a now-marker
+  // Tide clock: big clock + phase + metres over a sine curve with a now-marker
   panel(c, x, 118, width, 104);
   txt(c, 'TIDE CLOCK', x + 12, 134, 11, '#9fd8cc', 'left', 900);
-  txt(c, td.label, x + width - 12, 134, 13, '#ffc857', 'right', 900);
+  txt(c, td.label.toUpperCase(), x + width - 12, 134, 13.5, '#ffc857', 'right', 900);
+  txt(c, clockLabel(), x + 12, 160, 27, PAPER, 'left', 900);
+  txt(c, phaseLabel().toUpperCase() + ' · ' + td.metres + ' m', x + width - 12, 160, 15, '#5ec8e8', 'right', 900);
   c.strokeStyle = '#5ec8e8'; c.lineWidth = 2.6; c.beginPath();
   for (let i = 0; i <= 48; i++) {
     const h = 4 + i * 0.375, lvl = Math.sin(((h - 5) / 12.4) * Math.PI * 2);
-    const px = x + 14 + i * (width - 28) / 48, py = 182 - lvl * 26;
+    const px = x + 14 + i * (width - 28) / 48, py = 194 - lvl * 15;
     i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
   }
   c.stroke();
   const nowH = G.dayMinutes / 60, frac = Math.min(1, Math.max(0, (nowH - 4) / 18));
-  const mx = x + 14 + frac * (width - 28), my = 182 - td.level * 26;
+  const mx = x + 14 + frac * (width - 28), my = 194 - td.level * 15;
   c.fillStyle = '#ffc857'; c.beginPath(); c.arc(mx, my, 6, 0, 6.29); c.fill();
   c.strokeStyle = '#2c1a0c'; c.lineWidth = 2; c.stroke();
   txt(c, '04:00', x + 14, 212, 10.5, '#9fd8cc', 'left', 700);
@@ -73,7 +75,10 @@ export function drawRightRail(c) {
   // Contract card
   const ct = CONTRACTS[G.contract];
   panel(c, x, 452, width, 86, 'rgba(44,26,12,0.85)', 'rgba(255,200,87,0.55)');
-  txt(c, 'CONTRACT ' + (G.contract + 1) + '/14', x + 12, 468, 11, '#ffc857', 'left', 900);
+  txt(c, 'CONTRACT ' + (G.contract + 1) + '/' + CONTRACTS.length, x + 12, 468, 11, '#ffc857', 'left', 900);
+  txt(c, ct.kind === 'species' ? WATERS[ct.water].name
+    : G.contractProgress[G.contract] + ' / ' + ct.need + (ct.kind === 'weight' ? ' kg' : ' fish'),
+    x + width - 12, 468, 12.5, '#f2d8a8', 'right', 900);
   txt(c, ct.name, x + 12, 489, 20, PAPER, 'left', 900);
   txt(c, ct.goal + '  ·  pays ' + ct.pay, x + 12, 511, 13.5, '#f2d8a8', 'left', 700);
   const prog = ct.kind === 'species' ? (G.contractsDone[G.contract] ? 1 : 0)
@@ -93,9 +98,9 @@ export function drawRightRail(c) {
 function drawSonar(c, x, y, width) {
   const w = WATERS[G.water], lvl = G.upgrades.sonar;
   panel(c, x, y, width, 156, 'rgba(4,26,32,0.92)', 'rgba(94,200,232,0.5)');
-  txt(c, 'SONAR', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
+  txt(c, 'SONAR · DEPTH', x + 12, y + 16, 11, '#5ec8e8', 'left', 900);
   const depthHere = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
-  txt(c, lvl >= 1 ? 'depth ' + depthHere + ' m' : 'depth —', x + width - 12, y + 16, 13, PAPER, 'right', 900);
+  txt(c, lvl >= 1 ? depthHere + ' m' : '— m', x + width - 12, y + 18, 21, PAPER, 'right', 900);
   // cone + bottom profile
   c.strokeStyle = 'rgba(94,200,232,0.35)'; c.lineWidth = 1.6;
   c.beginPath(); c.moveTo(x + width / 2, y + 30); c.lineTo(x + 26, y + 128);
@@ -306,30 +311,50 @@ function drawWake(c, fx, tail, waterY, pose, L) {
   }
 }
 
+// One big fight metric: label, thumbnail-sized value, sub-line, optional meter.
+function bigChip(c, x, label, value, sub, color, meter) {
+  panel(c, x, 630, 140, 68, 'rgba(10,49,56,0.95)', 'rgba(253,246,227,0.3)');
+  txt(c, label, x + 11, 644, 11, '#9fd8cc', 'left', 900);
+  txt(c, value, x + 11, 668, 25, color, 'left', 900);
+  txt(c, sub, x + 11, 690, 11.5, '#cfe8dd', 'left', 800);
+  if (meter !== undefined) bar(c, x + 76, 638, 54, 7, meter, color);
+}
+
 export function drawBottomHud(c) {
   panel(c, 14, 622, 976, 86, 'rgba(7,39,43,0.92)');
   const f = G.fight;
   if (f) {
-    const sp = SPECIES[f.sp];
-    txt(c, 'LINE TENSION', 30, 640, 11, '#9fd8cc', 'left', 900);
-    // gauge with safe / strain / danger zones
-    const gx = 30, gy = 652, gw = 366, gh = 20;
+    const td = tide(), w = WATERS[G.water];
+    const spotDepth = (w.depth[0] + (G.aim.x - 330) / 625 * (w.depth[1] - w.depth[0])).toFixed(1);
+    const cad = Math.round(f.cadence || 0);
+    const cadState = cad > 92 ? 'HOT! ease off' : cad >= 60 && cad <= 84 ? 'IN BAND ✓ sweet'
+      : cad > 84 ? 'near hot' : 'build to 60–84';
+    // TENSION: giant newtons + zoned gauge + the read-the-fish advice
+    txt(c, 'LINE TENSION · breaks ' + lineBreakN() + ' N · drag ' + Math.round(G.drag * 100) + '%',
+      30, 638, 11, '#9fd8cc', 'left', 900);
+    txt(c, Math.round(f.strain) + ' N', 30, 668, 33,
+      f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
+    const gx = 132, gy = 656, gw = 232, gh = 20;
     rr(c, gx, gy, gw, gh, 10); c.fillStyle = 'rgba(253,246,227,0.16)'; c.fill();
     c.fillStyle = '#3fae7a'; rr(c, gx + 2, gy + 2, gw * 0.58, gh - 4, 8); c.fill();
     c.fillStyle = '#e0a84c'; c.fillRect(gx + gw * 0.6, gy + 2, gw * 0.24, gh - 4);
     c.fillStyle = '#d8432e'; rr(c, gx + gw * 0.86, gy + 2, gw * 0.13, gh - 4, 8); c.fill();
     const nx = gx + Math.min(1, f.tension / 110) * gw;
     c.fillStyle = '#fff3cf'; c.strokeStyle = '#2c1a0c'; c.lineWidth = 2.4;
-    c.beginPath(); c.moveTo(nx, gy - 6); c.lineTo(nx - 8, gy - 18); c.lineTo(nx + 8, gy - 18); c.closePath();
+    c.beginPath(); c.moveTo(nx, gy - 5); c.lineTo(nx - 8, gy - 17); c.lineTo(nx + 8, gy - 17); c.closePath();
     c.fill(); c.stroke();
-    txt(c, Math.round(f.strain) + ' N / ' + lineBreakN() + ' N break', gx + gw + 14, gy + 10, 15,
-      f.tension > 88 ? '#ff8a6a' : PAPER, 'left', 900);
-    txt(c, moodAdvice(), 30, 694, 15.5, f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
-    chip(c, 596, 630, 'DISTANCE', f.dist.toFixed(1) + ' m');
-    chip(c, 722, 630, 'FISH STAMINA', Math.max(0, Math.round(f.stamina / f.staminaMax * 100)) + ' %', '#7fd4a8');
-    chip(c, 848, 630, 'DRAG  Q/E', Math.round(G.drag * 100) + ' %', '#5ec8e8');
-    bar(c, 596, 678, 370, 9, Math.max(0, f.stamina / f.staminaMax), '#7fd4a8');
-    txt(c, sp.name + ' · mood: ' + f.mood.toUpperCase(), 781, 699, 12, '#cfe8dd', 'center', 800);
+    txt(c, moodAdvice(), 30, 696, 14.5, f.tension > 88 ? '#ff8a6a' : '#ffc857', 'left', 900);
+    // TIDE (phase + clock) · DEPTH · CADENCE · DISTANCE — all thumbnail-big
+    bigChip(c, 382, 'TIDE · ' + phaseLabel().toUpperCase(), clockLabel(),
+      td.label + ' · ' + td.metres + ' m', '#5ec8e8');
+    bigChip(c, 530, 'FISH DEPTH', (f.depthM || G.lureDepth).toFixed(1) + ' m',
+      'lure ' + G.lureDepth.toFixed(1) + ' · spot ' + spotDepth + ' m', '#7fd4a8');
+    bigChip(c, 678, 'CADENCE', cad + '/min', cadState,
+      cad > 92 ? '#ff8a6a' : cad >= 60 && cad <= 84 ? '#7fd4a8' : '#ffc857',
+      Math.min(1, cad / 110));
+    bigChip(c, 826, 'DISTANCE', f.dist.toFixed(1) + ' m',
+      f.mood.toUpperCase() + ' · stamina ' + Math.max(0, Math.round(f.stamina / f.staminaMax * 100)) + '%',
+      COPPER, Math.max(0, f.stamina / f.staminaMax));
   } else {
     const hints = {
       idle: 'Aim with mouse · HOLD click / SPACE to charge, release to cast',
@@ -343,6 +368,9 @@ export function drawBottomHud(c) {
     chip(c, 156, 660, 'LURE DEPTH', baitStats().depth.toFixed(1) + ' m', '#5ec8e8');
     chip(c, 282, 660, 'LINE BREAKS', lineBreakN() + ' N', '#ff8a6a');
     chip(c, 408, 660, 'DRAG  Q/E', Math.round(G.drag * 100) + ' %', '#7fd4a8');
+    const td = tide();
+    chip(c, 534, 660, 'TIDE ' + clockLabel(),
+      td.label.replace(' water', '').replace(' tide', '') + ' ' + td.metres + ' m', '#5ec8e8');
     const tot = creelTotals();
     txt(c, 'creel ' + tot.count + ' fish · ' + tot.kg.toFixed(2) + ' kg · ' + tot.coins + ' coins today',
       974, 646, 15, '#ffc857', 'right', 900);
@@ -368,8 +396,8 @@ export function drawMessage(c) {
   if (G.messageT <= 0 || !G.message) return;
   c.font = '800 16px "Segoe UI", system-ui, sans-serif';
   const w = Math.min(940, c.measureText(G.message).width + 44);
-  panel(c, (PANEL_X - w) / 2, 66, w, 40, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.6)');
-  txt(c, G.message, PANEL_X / 2, 86, 16, '#fff3cf', 'center', 800);
+  panel(c, (PANEL_X - w) / 2, 112, w, 40, 'rgba(44,26,12,0.92)', 'rgba(255,200,87,0.6)');
+  txt(c, G.message, PANEL_X / 2, 132, 16, '#fff3cf', 'center', 800);
 }
 
 export function drawOverlays(c) {
@@ -388,15 +416,16 @@ export function drawOverlays(c) {
       ['3 · Strike', 'Nibbles dip the bobber. When the ! pops, click / SPACE inside the shrinking bar.'],
       ['4 · Fight by reading', 'HOLD to reel while the fish RESTS. RELEASE on SURGE and DIVE or tension'],
       ['', 'climbs past the line’s breaking strain and it snaps. Q/E sets drag: tight drag'],
-      ['', 'gains line faster but spikes tension harder.'],
-      ['5 · Work the tide', 'Moving water + dawn/dusk + mist or rain = hungry fish. Slack midday is dead.'],
-      ['6 · Campaign', 'Contracts (M) unlock 5 waters. Sell nothing — the creel pays coins on landing.'],
-      ['7 · Gear', 'Shop (4): 5 rods, 5 baits, reel/line/sonar/boat upgrades, 3 saved loadouts.'],
+      ['', 'gains line faster but spikes tension harder. Keep CADENCE in the 60–84/min'],
+      ['', 'sweet band to tire it fast; watch FISH DEPTH as it dives.'],
+      ['5 · Work the tide', 'Moving water + gloaming + mist or rain = hungry fish. Slack midday is dead.'],
+      ['6 · Campaign', '20 contracts (M) unlock 8 waters, 48 species. The creel pays coins on landing.'],
+      ['7 · Gear', 'Shop (4): 16 gear — 6 rods, 6 baits, reel/line/sonar/boat, 3 saved loadouts.'],
       ['', 'Progress saves automatically in this browser.'],
     ];
     lines.forEach(([a, b], i) => {
-      txt(c, a, 340, 202 + i * 38, 16, '#ffc857', 'left', 900);
-      txt(c, b, 520, 202 + i * 38, 15.5, PAPER, 'left', 600);
+      txt(c, a, 340, 196 + i * 36, 16, '#ffc857', 'left', 900);
+      txt(c, b, 520, 196 + i * 36, 15.5, PAPER, 'left', 600);
     });
     txt(c, 'Press H or click ? to close', 640, 596, 15, '#9fd8cc', 'center', 800);
   }

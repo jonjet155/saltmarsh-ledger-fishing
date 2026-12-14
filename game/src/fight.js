@@ -65,6 +65,7 @@ export function hookSet() {
     sp: spIdx, kg, cm, dist: Math.max(9, G.castM), tension: 34, strain: 0,
     stamina: 55 + kg * 7 + sp.rarity * 9, staminaMax: 55 + kg * 7 + sp.rarity * 9,
     mood: 'rest', moodT: 1.1, jumpT: 0, reeling: false, perfect: G.biteT > G.biteWindow * 0.55,
+    cadence: 0, depthM: G.lureDepth,   // reel rhythm (turns/min) + live fish depth (m)
   };
   G.phase = 'fight'; sfx.hook(); splashAt(G.bobber.x, G.bobber.y, 34, 1.2);
   say((G.fight.perfect ? 'Perfect hook set! ' : 'Hooked! ') + 'Read the fish: reel on rest, ease on surge.', 3.6);
@@ -105,15 +106,25 @@ export function updateFight(dt, reeling) {
   const strength = 0.65 + f.kg * 0.16 + sp.rarity * 0.22;
   const rodPower = rodStats().power * REEL_SPEED[G.upgrades.reel];
   const dragGrip = 0.55 + G.drag * 0.9;                     // tight drag: more gain, more tension
+  // Cadence: reel rhythm in turns/min. It builds while you crank (faster reel
+  // and tighter drag crank hotter) and decays when you ease. The sweet band
+  // 60–84/min tires the fish 35% faster; over-cranking past 92 cooks tension.
+  const cadenceTarget = reeling ? 48 + G.upgrades.reel * 10 + G.drag * 22 : 0;
+  f.cadence += (cadenceTarget - f.cadence) * Math.min(1, dt * (reeling ? 1.8 : 2.2));
+  const inBand = f.cadence >= 60 && f.cadence <= 84;
+  // Live depth: a diving fish drags the fight down, a surging one rises.
+  const depthTarget = G.lureDepth + (f.mood === 'dive' ? 2.2 : f.mood === 'surge' ? 0.6 : 0) + f.kg * 0.04;
+  f.depthM += (depthTarget - f.depthM) * Math.min(1, dt * 0.9);
   let dTension = 0, dDist = 0;
   if (f.mood === 'surge') { dDist += 2.6 * strength; dTension += reeling ? 30 * strength * dragGrip : 7 * strength; }
   if (f.mood === 'dive') { dDist += 1.1 * strength; dTension += reeling ? 19 * strength * dragGrip : 3; }
   if (f.mood === 'shake') { dTension += reeling ? 23 * strength * dragGrip : -4; }
   if (f.mood === 'rest') { dTension += reeling ? 9 * dragGrip : -16; }
+  if (f.cadence > 92) dTension += 6;                        // over-cranking cooks the line
   if (reeling) {
     const gain = (f.mood === 'rest' ? 4.3 : f.mood === 'dive' ? 0.8 : -0.4) * rodPower * dragGrip;
     dDist -= gain;
-    f.stamina -= dt * (f.mood === 'rest' ? 14 : 5.5) * rodPower;
+    f.stamina -= dt * (f.mood === 'rest' ? 14 : 5.5) * rodPower * (inBand ? 1.35 : 1);
     if (Math.random() < dt * 14) sfx.reel();
   } else {
     dTension -= 15; f.stamina -= dt * 1.1;                  // easing lets it recover a little
@@ -171,6 +182,9 @@ function landFish() {
     bestKg: Math.max(seen ? seen.bestKg : 0, f.kg),
     bestCm: Math.max(seen ? seen.bestCm : 0, f.cm),
   };
+  // A full journal for this water earns its third mastery star.
+  const waterSpecies = SPECIES.map((s, i) => i).filter((i) => SPECIES[i].water === G.water);
+  if (waterSpecies.every((i) => G.journal[i])) G.stars[G.water] = 3;
   const entry = { sp: f.sp, kg: f.kg, cm: f.cm, coins, water: G.water, when: clockLabel() };
   G.creel.unshift(entry); G.coins += coins; G.totalCaught++;
   G.bestKg = Math.max(G.bestKg, f.kg);
@@ -213,6 +227,7 @@ export function advanceClock(minutes) {
 export function moodAdvice() {
   const f = G.fight; if (!f) return '';
   if (f.tension > 88) return 'EASE OFF — line near breaking!';
+  if (f.cadence > 92) return 'CADENCE HOT — slow the crank into 60–84/min.';
   if (f.mood === 'surge') return 'SURGE — release! Let it run.';
   if (f.mood === 'dive') return 'DIVE — hold steady, low drag.';
   if (f.mood === 'shake') return 'HEAD-SHAKE — slack kills hooks, keep light tension.';
