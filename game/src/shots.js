@@ -67,18 +67,20 @@ export function stageShot(n) {
     G.message = '';
     G.messageT = 0;
     // frozen spray at the splash origin under the tail (~800,522 for the
-    // ~300 px v6 hero pike), droplets arcing up the leap path, scaled with
-    // the fish — panels.drawWake draws the crown/wake itself
-    for (let i = 0; i < 44; i++) {
-      const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.0;
-      const reach = 40 + Math.abs(Math.sin(i * 78.233)) * 112;
+    // ~300 px hero pike), droplets arcing up the leap path, scaled with
+    // the fish — panels.drawWake draws the crown/wake itself.
+    // v7: a taller, wider arc, sun-gold droplets mixed into the white.
+    for (let i = 0; i < 68; i++) {
+      const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.08;
+      const reach = 44 + Math.abs(Math.sin(i * 78.233)) * 138;
       G.particles.push({
-        x: 800 + Math.cos(a) * reach * 1.2, y: 522 + Math.sin(a) * reach,
-        vx: 0, vy: 0, life: 1.4, r: 2.4 + (i % 4) * 1.1, col: 'rgba(235,250,245,0.95)',
+        x: 800 + Math.cos(a) * reach * 1.25, y: 522 + Math.sin(a) * reach,
+        vx: 0, vy: 0, life: 1.4, r: 2.4 + (i % 4) * 1.2,
+        col: i % 5 === 0 ? 'rgba(255,205,120,0.95)' : 'rgba(235,250,245,0.95)',
       });
     }
-    G.ripples.push({ x: 800, y: 524, r: 128, max: 186, life: 0.85 });
-    G.ripples.push({ x: 800, y: 524, r: 72, max: 134, life: 1 });
+    G.ripples.push({ x: 800, y: 524, r: 146, max: 205, life: 0.85 });
+    G.ripples.push({ x: 800, y: 524, r: 84, max: 148, life: 1 });
   } else if (n === 2) {
     G.screen = 'map'; G.water = 3; G.phase = 'idle';   // YOU FISH HERE: Drowned Orchard
   } else if (n === 3) {

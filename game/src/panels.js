@@ -283,7 +283,7 @@ function drawAim(c) {
 function drawFight(c, tip) {
   const f = G.fight, sp = SPECIES[f.sp];
   const fx = fishScreenX(), fy = fishScreenY(), pose = fishPose();
-  const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * 0.5;
+  const wag = Math.sin(G.t * (pose.jumping ? 16 : 7)) * (pose.jumping ? 0.8 : 0.5);
   // hero fish, scaled up so it owns the thumbnail: v6 the 139 cm cover
   // pike draws ~300 px long beside the angler on its leap arc, in the
   // wider scenic water the slim rail freed up. L is capped so a giant
@@ -385,34 +385,38 @@ function drawWake(c, fx, tail, waterY, pose, L) {
     c.quadraticCurveTo(ox + L * 0.6, waterY + s * 22, ox + L * 0.95, waterY + s * 40); c.stroke();
     c.globalAlpha = 1;
   }
-  // expanding foam rings at the origin
-  for (const [rx, a] of [[L * 0.62, 0.34], [L * 0.44, 0.55], [L * 0.27, 0.8]]) {
-    c.strokeStyle = 'rgba(235,250,245,' + a + ')'; c.lineWidth = 3;
+  // expanding foam rings at the origin — v7: one more bright inner ring
+  // so the burst point itself glows against the dawn water
+  for (const [rx, a] of [[L * 0.7, 0.26], [L * 0.54, 0.42], [L * 0.38, 0.62], [L * 0.22, 0.9]]) {
+    c.strokeStyle = 'rgba(235,250,245,' + a + ')'; c.lineWidth = 3.2;
     c.beginPath(); c.ellipse(ox, waterY + 3, rx, rx * 0.21, 0, 0, 6.29); c.stroke();
   }
-  // foam patch + crown spikes where the body burst through
-  c.fillStyle = 'rgba(240,252,248,0.85)';
-  c.beginPath(); c.ellipse(ox, waterY + 2, L * 0.3, 7.5 * s, 0, 0, 6.29); c.fill();
-  c.strokeStyle = 'rgba(240,252,248,0.72)'; c.lineWidth = 2.7 * s;
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI / 2 + (i / 8 - 0.5) * 1.9 + Math.sin(i * 5.3) * 0.09;
-    const len = (13 + Math.abs(Math.sin(i * 2.7)) * 21) * s;
-    c.beginPath(); c.moveTo(ox + Math.cos(a) * L * 0.14, waterY);
-    c.lineTo(ox + Math.cos(a) * (L * 0.14 + len * 0.72), waterY + Math.sin(a) * len); c.stroke();
+  // foam patch + crown spikes where the body burst through — v7: taller,
+  // denser crown, the splash stands up instead of lying flat
+  c.fillStyle = 'rgba(240,252,248,0.9)';
+  c.beginPath(); c.ellipse(ox, waterY + 2, L * 0.34, 8.5 * s, 0, 0, 6.29); c.fill();
+  c.strokeStyle = 'rgba(240,252,248,0.8)'; c.lineWidth = 2.9 * s;
+  for (let i = 0; i < 13; i++) {
+    const a = -Math.PI / 2 + (i / 12 - 0.5) * 2.1 + Math.sin(i * 5.3) * 0.09;
+    const len = (20 + Math.abs(Math.sin(i * 2.7)) * 34) * s;
+    c.beginPath(); c.moveTo(ox + Math.cos(a) * L * 0.15, waterY);
+    c.lineTo(ox + Math.cos(a) * (L * 0.15 + len * 0.72), waterY + Math.sin(a) * len); c.stroke();
   }
   // droplets: a fan off the crown plus a trail arcing from origin to tail,
-  // so eye travels water -> spray -> fish in one connected gesture
-  c.fillStyle = 'rgba(235,250,245,0.95)';
-  for (let i = 0; i < 34; i++) {
-    const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 0.95;
-    const reach = (26 + Math.abs(Math.sin(i * 78.233)) * 66) * s;
+  // so eye travels water -> spray -> fish in one connected gesture.
+  // v7: a wider, higher fan, and every fifth droplet catches the sun gold.
+  for (let i = 0; i < 54; i++) {
+    const a = -Math.PI / 2 + Math.sin(i * 12.9898) * 1.05;
+    const reach = (30 + Math.abs(Math.sin(i * 78.233)) * 92) * s;
+    c.fillStyle = i % 5 === 0 ? 'rgba(255,205,120,0.95)' : 'rgba(235,250,245,0.95)';
     c.beginPath();
-    c.arc(ox + Math.cos(a) * reach * 1.15, waterY + Math.sin(a) * reach,
-      (1.7 + Math.abs(Math.sin(i * 3.7)) * 2.6) * s, 0, 6.29); c.fill();
+    c.arc(ox + Math.cos(a) * reach * 1.2, waterY + Math.sin(a) * reach,
+      (1.7 + Math.abs(Math.sin(i * 3.7)) * 2.8) * s, 0, 6.29); c.fill();
   }
   if (pose.jumping) {
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21;
+    c.fillStyle = 'rgba(235,250,245,0.95)';
+    for (let i = 0; i < 30; i++) {
+      const t = i / 29;
       const x = ox + (tail.x - ox) * t + Math.sin(i * 9.3) * 9;
       const y = waterY + (tail.y - waterY) * t - Math.sin(t * Math.PI) * 16 + Math.cos(i * 7.1) * 7;
       c.globalAlpha = 0.45 + t * 0.55;

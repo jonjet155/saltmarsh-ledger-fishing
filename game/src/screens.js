@@ -144,15 +144,23 @@ export function drawJournal(c) {
     list.forEach((i, row) => {
       const sp = SPECIES[i], y = 192 + row * 59, h = 54;
       const rec = G.journal[i];
-      panel(c, x, y, w, h, rec ? 'rgba(10,49,56,0.94)' : 'rgba(7,32,36,0.9)',
+      panel(c, x, y, w, h, rec ? 'rgba(14,66,74,0.96)' : 'rgba(7,32,36,0.9)',
         rec ? RARITY_COLOR[sp.rarity] : 'rgba(253,246,227,0.18)');
+      // v7: recorded species fill their cell in their own colours and
+      // silhouette — long eel, deep bream, banded perch — over a soft
+      // rarity glow, so the grid reads as a collection, not a grey table.
+      // Size is capped by cell width and body depth, never by habit.
+      const spF = 0.7 + sp.len * 0.27;
+      const fishL0 = Math.min(78, 90 / spF, 31 / (spF * sp.deep));
       if (rec) {
-        drawFish(c, sp, x + w / 2, y + 17, 60, 1, Math.sin(G.t * 3 + i) * 0.12);
+        c.save(); c.globalAlpha = 0.2; c.fillStyle = RARITY_COLOR[sp.rarity];
+        c.beginPath(); c.ellipse(x + w / 2, y + 17, 44, 15, 0, 0, 6.29); c.fill(); c.restore();
+        drawFish(c, sp, x + w / 2, y + 17, fishL0, 1, Math.sin(G.t * 3 + i) * 0.12);
         fitTxt(c, sp.name, x + w / 2, y + 37, w - 8, 11, PAPER);
         txt(c, '×' + rec.count + ' · best ' + rec.bestKg.toFixed(2) + ' kg', x + w / 2, y + 49, 9.5,
           RARITY_COLOR[sp.rarity], 'center', 800);
       } else {
-        drawFish(c, { ...sp, body: '#16323a', fin: '#10262c', stripe: '#16323a' }, x + w / 2, y + 17, 60, 1, 0, 0.9);
+        drawFish(c, { ...sp, body: '#1d4048', fin: '#143038', stripe: '#1d4048' }, x + w / 2, y + 17, fishL0, 1, 0, 0.9);
         txt(c, '???', x + w / 2, y + 37, 12, '#7fa8a0', 'center', 900);
         txt(c, RARITY[sp.rarity], x + w / 2, y + 49, 9.5, '#5e8880', 'center', 700);
       }
@@ -185,12 +193,19 @@ export function drawJournal(c) {
   // Bottom strip: trophy case · almanac Catch of the Day · derby standings.
   // Every number is read off the live journal / creel / festival score.
   panel(c, 36, 550, 1208, 156, 'rgba(12,64,72,0.96)', 'rgba(255,200,87,0.5)');
-  txt(c, '★ TROPHY CASE', 56, 572, 15, '#ffc857', 'left', 900);
+  // v7: the trophy case sits in its own gold-lit cabinet — warm tint,
+  // gold frame, bigger cups — the honours shelf, not three more rows
+  rr(c, 46, 558, 352, 140, 12);
+  const cab = c.createLinearGradient(46, 558, 46, 698);
+  cab.addColorStop(0, 'rgba(255,200,87,0.2)'); cab.addColorStop(1, 'rgba(255,170,70,0.07)');
+  c.fillStyle = cab; c.fill();
+  c.strokeStyle = 'rgba(255,200,87,0.75)'; c.lineWidth = 2; c.stroke();
+  txt(c, '★ TROPHY CASE', 62, 576, 16.5, '#ffd88a', 'left', 900);
   trophyCase().forEach((t, i) => {
-    const y = 600 + i * 34;
-    txt(c, '🏆', 56, y, 19, '#ffc857', 'left', 900);
-    txt(c, t.label, 86, y - 9, 10.5, '#9fd8cc', 'left', 900);
-    fitTxt(c, t.value, 86, y + 9, 300, 16.5, PAPER, 'left');
+    const y = 606 + i * 34;
+    txt(c, '🏆', 62, y, 24, '#ffc857', 'left', 900);
+    txt(c, t.label, 98, y - 9, 10.5, '#cfe8dd', 'left', 900);
+    fitTxt(c, t.value, 98, y + 10, 292, 18, PAPER, 'left');
   });
   c.fillStyle = 'rgba(255,200,87,0.35)'; c.fillRect(408, 566, 2, 124);
   txt(c, '★ ALMANAC · CATCH OF THE DAY', 428, 572, 15, '#ffc857', 'left', 900);

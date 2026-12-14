@@ -125,7 +125,9 @@ export function drawWorld(c) {
   // v5: a warm dawn wash over the water lifts cover luminance with margin
   // while the hero fish and silhouettes keep their contrast against it.
   c.fillStyle = wat; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
-  c.fillStyle = 'rgba(255,214,150,0.18)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
+  // v7: a stronger golden wash — dawn light lying on the water lifts the
+  // cover's luminance and warms the scene without adding a single panel
+  c.fillStyle = 'rgba(255,214,150,0.23)'; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   if (dusk > 0.03) {
     const wg = c.createLinearGradient(0, horizon, 0, 720);
     wg.addColorStop(0, 'rgba(240,140,90,' + 0.28 * dusk + ')');
@@ -133,13 +135,14 @@ export function drawWorld(c) {
     wg.addColorStop(1, 'rgba(16,40,70,' + 0.26 * dusk + ')');
     c.fillStyle = wg; c.fillRect(0, horizon, PANEL_X, 720 - horizon);
   }
-  // Sun glitter path
-  c.fillStyle = 'rgba(255,205,120,0.55)';
-  for (let i = 0; i < 46; i++) {
-    const yy = horizon + 8 + i * 7.4, spread = 26 + i * 2.8;
+  // Sun glitter path — v7: denser, wider and brighter, a real gold road
+  // on the water running from the sun down past the splash
+  c.fillStyle = 'rgba(255,205,120,0.65)';
+  for (let i = 0; i < 64; i++) {
+    const yy = horizon + 8 + i * 5.6, spread = 30 + i * 3.1;
     const xx = sunX + Math.sin(G.t * 2.2 + i * 1.7) * spread * 0.5 + Math.sin(i * 12.9) * spread * 0.42;
-    c.globalAlpha = 0.2 + 0.34 * Math.abs(Math.sin(G.t * 1.6 + i));
-    c.fillRect(xx - 18 - i * 0.6, yy, 36 + i * 1.2, 3);
+    c.globalAlpha = 0.26 + 0.44 * Math.abs(Math.sin(G.t * 1.6 + i));
+    c.fillRect(xx - 22 - i * 0.75, yy, 44 + i * 1.5, 3.4);
   }
   c.globalAlpha = 1;
   // Wavelets
@@ -261,8 +264,8 @@ function drawBirds(c, dusk = 0) {
 
 // Rival boat: the derby leader (or runner-up, if you lead) fishes the
 // same water from a skiff in the background, rod out, bobber down.
-// v6 cover declutter: no name pill over the scene — the full derby
-// standings live on the ledger screen; here the skiff is pure scenery.
+// v7: one small name chip under the hull — who you are chasing, at a
+// glance — while the full standings stay on the ledger screen.
 function drawRivalBoat(c, horizon) {
   const rows = derbyStandings();
   const rival = rows.find((r) => !r.you);
@@ -312,6 +315,15 @@ function drawRivalBoat(c, horizon) {
   c.beginPath(); c.moveTo(bx - 58, by - 52); c.lineTo(bx - 34, by - 45);
   c.lineTo(bx - 58, by - 38); c.closePath(); c.fill();
   c.restore();
+  // the rival chip: name + derby rank as a nameplate over the skiff —
+  // clear of the hero fish's tail below and the scale badge above,
+  // proof of the race without a new panel
+  const label = '★ ' + rival.name + ' · DERBY #' + rival.rank;
+  c.font = '900 12.5px "Segoe UI", system-ui, sans-serif';
+  const chipW = c.measureText(label).width + 24;
+  const chipX = Math.min(PANEL_X - chipW - 8, bx - chipW / 2);
+  panel(c, chipX, by - 98, chipW, 24, 'rgba(44,26,12,0.88)', 'rgba(255,200,87,0.8)');
+  txt(c, label, chipX + chipW / 2, by - 85, 12.5, '#ffd88a', 'center', 900);
 }
 
 function drawUnderwater(c, horizon) {
@@ -433,13 +445,25 @@ function drawDock(c, horizon, dusk = 0) {
 
 function drawAngler(c) {
   const x = 196, y = DOCK_Y;                       // feet on the dock
-  const lean = G.phase === 'fight' && G.fight ? -0.1 - Math.min(1, G.fight.tension / 92) * 0.13
+  // v7: under load he leans back hard against the fish — the strain has
+  // to read in the silhouette, not just in the tension number on the rail
+  const loadK = G.phase === 'fight' && G.fight ? Math.min(1, G.fight.tension / 92) : 0;
+  const lean = loadK ? -0.13 - loadK * 0.19
     : G.phase === 'charging' ? 0.1 : Math.sin(G.t * 1.2) * 0.02;
   c.save(); c.translate(x, y); c.rotate(lean);
-  // legs + boots
+  // legs + boots — braced stance in a fight: back leg straight and planted
+  // behind him, front knee bent toward the water, weight thrown back
   c.strokeStyle = '#37474f'; c.lineWidth = 13; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-4, -52); c.lineTo(-12, -4); c.moveTo(8, -52); c.lineTo(18, -4); c.stroke();
-  c.fillStyle = '#263238'; rr(c, -24, -10, 24, 10, 4); c.fill(); rr(c, 8, -10, 24, 10, 4); c.fill();
+  if (loadK) {
+    c.beginPath();
+    c.moveTo(-4, -52); c.lineTo(-22, -4);                       // back leg, straight brace
+    c.moveTo(8, -52); c.lineTo(20, -30); c.lineTo(28, -4);      // front leg, bent knee
+    c.stroke();
+    c.fillStyle = '#263238'; rr(c, -36, -10, 26, 10, 4); c.fill(); rr(c, 16, -10, 26, 10, 4); c.fill();
+  } else {
+    c.beginPath(); c.moveTo(-4, -52); c.lineTo(-12, -4); c.moveTo(8, -52); c.lineTo(18, -4); c.stroke();
+    c.fillStyle = '#263238'; rr(c, -24, -10, 24, 10, 4); c.fill(); rr(c, 8, -10, 24, 10, 4); c.fill();
+  }
   // copper oilskin coat — v5 brighter and broader: a clean silhouette
   // against the dawn sky at thumbnail size
   c.fillStyle = '#d97742';
@@ -465,7 +489,7 @@ function drawRod(c, ax, ay) {
   // Under load the tip is dragged down AND toward the fish while the blank
   // keeps its arc — the deeper the curve, the harder the fish is pulling.
   const load = G.phase === 'fight' && G.fight ? Math.min(1, G.fight.tension / 92) : 0;
-  const bend = load ? load * 62
+  const bend = load ? load * 80
     : G.phase === 'charging' ? -G.power * 26 : Math.sin(G.t * 1.4) * 3;
   const grip = { x: ax + 44, y: ay - 90 };
   const tip = { x: ROD_TIP.x + bend * 0.5, y: ROD_TIP.y + bend * 0.82 };

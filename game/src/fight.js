@@ -160,8 +160,10 @@ export function fishPose() {
   const k = Math.min(1, Math.max(0, (0.85 - f.jumpT) / 0.85));
   return {
     jumping: true, k,
-    rot: Math.cos(k * Math.PI) * 0.46,              // + head-up, - head-down
-    bend: Math.sin(k * Math.PI) * 17,
+    // v7 drama: a steeper tilt and a much deeper spine arch, so the leap
+    // reads as a thrashing curve at thumbnail size, not a floating board
+    rot: Math.cos(k * Math.PI) * 0.56,              // + head-up, - head-down
+    bend: Math.sin(k * Math.PI) * 27,
   };
 }
 
